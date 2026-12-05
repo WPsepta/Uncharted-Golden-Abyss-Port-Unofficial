@@ -232,6 +232,10 @@ karena aset belum diekstrak (masih di PFS), lalu kembali ke launcher. Juga
 - `uncharted_decrypted.elf` dikembalikan ke `/sdcard/Download/uncharted_decrypted.elf`.
 - Gate aset di `android_main.cpp` dilewati bila `use_game_elf=1` dan ELF ada.
 - Launcher native: tab pengaturan kini mengisi lebar penuh (weight 1).
+- Log berikutnya: gate aset LEWAT, ELF ditemukan, render loop jalan, tetapi
+  validasi header menolak `e_entry=0x00815e34` (di luar guest window). Itu normal
+  untuk eboot NPDRM -> syarat e_entry dihapus; entry efektif dari module_start
+  (`gen/`) atau `guest_entry` di settings.ini.
 
 ### Hasil build terakhir
 
