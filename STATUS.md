@@ -226,8 +226,9 @@ pernah masuk repo).
 
 ### Hasil build terakhir
 
-- APK: `/tmp/opencode/apk2/UnchartedPort-v1.1.0-2.apk` (291 MB, arm64-v8a)
-- `.so` game: 284,6 MB
+- APK FINAL (16 KB page alignment, terverifikasi `PT_LOAD` align 0x4000):
+  `/sdcard/Download/UnchartedPort-v1.1.0-final.apk` (291 MB, arm64-v8a)
+- `.so` game: 284,6 MB, debug-signed valid
 - APK lama (gen V1, dual-ABI): 110 MB di `/sdcard/Download/UnchartedPort-v1.1.0-2.apk`
 
 ### Catatan
