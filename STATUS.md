@@ -16,7 +16,10 @@ Jangan mengira build FULL langsung menghasilkan game yang jalan — tidak.
 
 ## Yang sudah pasti berfungsi
 
-- Launcher WebView (`uncharted.html`): Mulai / Pengaturan / Tentang / Keluar
+- Launcher **native** (View Android, tanpa WebView): Mulai / Pengaturan /
+  Tentang / Keluar + pemilih folder aset. Desain mengikuti `uncharted.html`
+  lama; file HTML aslinya diarsipkan di `tools/launcher_ui_reference/` dan
+  tidak lagi dibundel ke APK.
 - Tanpa highlight biru & teks tidak bisa disalin (CSS `user-select:none` +
   blokir `selectstart`/`contextmenu` + `setLongClickable(false)`)
 - Navigasi controller: D-Pad/arrow = pindah pilihan (tombol kuning),
@@ -121,3 +124,47 @@ Naughty Dog. Proyek ini tidak berafiliasi dan tidak disetujui mereka.
 Kalau tujuan Anda adalah **memainkan game sekarang**, Vita3K adalah jalan yang
 sudah terbukti. Repo ini lebih cocok dipandang sebagai eksperimen
 reverse-engineering jangka panjang.
+
+## Pembaruan: recompiler v2 + scheduler thread guest
+
+Ditambahkan di `tools/recompiler_v2/` (tidak mengubah pipeline lama):
+
+- **`recomp2.py`** — front-end ARMv7/Thumb-2 baru memakai Capstone dengan
+  recursive descent (entry + `STT_FUNC` + target cabang + pemindaian pointer
+  fungsi), pelacakan IT-block eksplisit, dan laporan coverage jujur
+  (`coverage.json`). Ini mengganti decoder lama yang menghasilkan ~70%
+  instruksi `invalid`.
+- **`runtime/rc_sched.{h,cpp}`** — scheduler thread guest nyata: satu thread
+  host per thread guest, masing-masing punya `Cpu` sendiri di atas memori guest
+  bersama; mutex, semafor, event flag, `DelayThread`, `ExitThread`.
+- **Launcher** (`android_main.cpp`): jalur scheduler opt-in lewat
+  `scheduler=1` di `settings.ini`; hanya aktif bila `gen/` dibuat dengan
+  `recomp2.py --hle-sched`. Tanpa itu, perilaku lama (dummy tick) dipertahankan.
+
+Status verifikasi: seluruh test di `tools/recompiler_v2/selftest/` lulus
+(`run_all_tests.sh`) — perbandingan per-instruksi terhadap `qemu-arm`, VFP/NEON,
+miniz (deflate+inflate), dan scheduler (mutex/semafor antar thread guest).
+Integrasi launcher **belum diuji di device** (butuh build Android + ELF asli).
+
+Game tetap belum bisa dimainkan; blocker utamanya masih ELF terdekripsi dan
+HLE GXM.
+
+## Pembaruan: ELF game berhasil didapat dari dump sendiri
+
+Rantai yang terbukti (semua memakai dump milik sendiri, tanpa file bajakan):
+
+1. **PFS layer** (`sce_pfs/files.db` + `unicv.db`, terenkripsi penuh):
+   `psvpfsparser` (psvpfstools) dengan **klicensee dari `sce_sys/package/work.bin`**
+   (16 byte di offset 0x50) + F00D service publik -> `uncharted.self` menjadi
+   SELF asli (`SCE\0`). Hash tree PFS dan keystone HMAC retail lolos.
+2. **SELF layer (NPDRM, self_type=8)**: `psvdec util/self2elf.py -k work.bin`
+   mendekripsi 3 segmen (AES-CTR) lalu mendekompresi (zlib) -> ELF32 ARM
+   9,48 MB.
+3. **Verifikasi** (`tools/recompiler_v2/verify_main_elf.py`): 431/431 stub
+   import dari peta asli ada di dalam kode, 135/135 stub SceGxm, kode eksekusi
+   9,4 MB di PT_LOAD 0x81000000 -> executable utama Uncharted: Golden Abyss.
+
+Catatan: `e_entry` pada eboot NPDRM tidak valid (menunjuk data); entry yang
+berarti adalah `module_start` (NID 0x935CD196). Pipeline lokal ada di
+`tools/get_decrypted_elf.sh` (butuh psvpfsparser + psvdec; file game tidak
+pernah masuk repo).

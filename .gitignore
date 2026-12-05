@@ -41,3 +41,36 @@ Thumbs.db
 # Manual upload artifacts must never enter the repo
 source_code.zip
 *.zip
+*.core
+
+# recompiler_v2 selftest: build artifacts (source test .c/.s/.sh/.py tetap di-commit)
+tools/recompiler_v2/selftest/*.o
+tools/recompiler_v2/selftest/*.elf
+tools/recompiler_v2/selftest/*.hex
+tools/recompiler_v2/selftest/*.bin
+tools/recompiler_v2/selftest/*.so
+tools/recompiler_v2/selftest/*.log
+tools/recompiler_v2/selftest/cov_*.txt
+tools/recompiler_v2/selftest/out/
+tools/recompiler_v2/selftest/out_*/
+tools/recompiler_v2/selftest/tout_*/
+tools/recompiler_v2/selftest/run_*
+tools/recompiler_v2/selftest/trace_t_*
+tools/recompiler_v2/selftest/ref_t_*
+tools/recompiler_v2/selftest/got_t_*
+tools/recompiler_v2/selftest/host_ref
+tools/recompiler_v2/selftest/guest.elf
+tools/recompiler_v2/selftest/qemu_*.elf
+tools/recompiler_v2/selftest/qemu_*.log
+tools/recompiler_v2/selftest/miniz.c
+tools/recompiler_v2/selftest/miniz.h
+tools/recompiler_v2/selftest/miniz_common.h
+tools/recompiler_v2/selftest/miniz_export.h
+tools/recompiler_v2/selftest/miniz_tdef.c
+tools/recompiler_v2/selftest/miniz_tdef.h
+tools/recompiler_v2/selftest/miniz_tinfl.c
+tools/recompiler_v2/selftest/miniz_tinfl.h
+tools/recompiler_v2/selftest/miniz_zip.h
+tools/recompiler_v2/selftest/mz_*.o
+tools/recompiler_v2/selftest/fakeinc/
+__pycache__/

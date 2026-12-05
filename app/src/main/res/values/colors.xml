@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- warna lama (dipakai page_*.xml) -->
     <color name="gold">#E8B96A</color>
     <color name="gold_dark">#9A7433</color>
     <color name="ink">#0E1116</color>
@@ -7,4 +8,19 @@
     <color name="panel_light">#222A36</color>
     <color name="text">#F2EDE3</color>
     <color name="text_dim">#A9B0BC</color>
+
+    <!-- warna launcher native (dari desain uncharted.html) -->
+    <color name="launcher_gold">#E9A51E</color>
+    <color name="launcher_gold_light">#FFDC79</color>
+    <color name="launcher_gold_dark">#B9770A</color>
+    <color name="launcher_white">#F7F5EF</color>
+    <color name="launcher_bg">#172019</color>
+    <color name="launcher_bg_deep">#080B09</color>
+    <color name="launcher_text">#D0CFCA</color>
+    <color name="launcher_text_dim">#C4C4BD</color>
+    <color name="launcher_ico">#F0EEE8</color>
+    <color name="launcher_panel">#101511</color>
+    <color name="launcher_heading">#F1C15B</color>
+    <color name="launcher_card_text">#E4E1D8</color>
+    <color name="launcher_disclaimer">#C9C5BA</color>
 </resources>

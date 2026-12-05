@@ -10,6 +10,8 @@ cmake_minimum_required(VERSION 3.22.1)
 project(uncharted CXX C)
 
 set(CMAKE_CXX_STANDARD 20)
+# VFP ARM tidak fused (FMA): jangan biarkan compiler host menyatukan a + b*c.
+add_compile_options(-ffp-contract=off)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall")
 
@@ -51,7 +53,7 @@ target_include_directories(app-glue PUBLIC ${_glue_dir})
 target_link_libraries(app-glue PUBLIC android log)
 
 # ---- Game code: only if locally generated (NEVER committed) -----------------
-file(GLOB RC_GAME_PARTS ${CMAKE_CURRENT_SOURCE_DIR}/gen/recompiled_part[0-9][0-9][0-9].cpp)
+file(GLOB RC_GAME_PARTS ${CMAKE_CURRENT_SOURCE_DIR}/gen/recompiled_part[0-9]*.cpp)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/recomp.cpp AND
    EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/gen/recompiled_parts.cpp AND
    RC_GAME_PARTS)
@@ -87,11 +89,18 @@ target_link_libraries(uncharted
 target_compile_definitions(uncharted PRIVATE RC_WITH_GAME_CODE=${RC_WITH_GAME_CODE})
 
 if(RC_WITH_GAME_CODE)
-    add_library(uncharted_game STATIC
+    set(RC_GAME_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/recomp.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/gen/recompiled_parts.cpp
         ${RC_GAME_PARTS}
     )
+    # Scheduler thread guest opsional (disalin gen_local.sh dari
+    # tools/recompiler_v2/runtime/). Tanpa file ini, launcher memakai jalur lama.
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/rc_sched.cpp)
+        list(APPEND RC_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/rc_sched.cpp)
+        message(STATUS "Uncharted native: guest thread scheduler included")
+    endif()
+    add_library(uncharted_game STATIC ${RC_GAME_SOURCES})
     target_include_directories(uncharted_game PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     # --whole-archive: tanpa ini linker membuang seluruh kode game (static lib)
     # karena tidak ada simbol yang direferensikan langsung -> .so cuma shell.

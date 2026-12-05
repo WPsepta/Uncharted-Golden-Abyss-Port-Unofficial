@@ -14,6 +14,14 @@
 
 #if RC_WITH_GAME_CODE
 #include "recomp.h"
+// Scheduler thread guest (opsional): tersedia bila gen_local.sh menyalin
+// rc_sched.h/.cpp dari tools/recompiler_v2/runtime/ ke folder ini.
+#if __has_include("rc_sched.h")
+#include "rc_sched.h"
+#define RC_HAS_GUEST_SCHED 1
+#else
+#define RC_HAS_GUEST_SCHED 0
+#endif
 
 // Telemetri fault dari recomp.cpp. Didefinisikan oleh tools/patch_hle_fallback.py
 // (blok [FAULT_DBG_GLOBALS]) dengan C linkage; deklarasinya harus sama persis.
@@ -925,6 +933,33 @@ static void boot_guest_elf(AppState* s, const char* elf_path) {
 
     engine_logf("ELF data ter-load. Entry pc=0x%08x thumb=%d. Mulai eksekusi guest...",
                 s->cpu.next_pc, (int)s->cpu.thumb);
+
+    // --- Guest thread scheduler (opt-in) -----------------------------------
+    // Aktif bila build membawa tabel HLE SceThreadmgr (recompiler_v2
+    // --hle-sched => rc_hle_count > 0) DAN settings.ini berisi scheduler=1.
+    // Setiap thread guest berjalan sebagai thread host nyata di atas memori
+    // guest yang sama; dummy tick thread tidak dipakai.
+#if RC_HAS_GUEST_SCHED
+    {
+        const std::string sched_ini = read_ini_value(s->ini_path, "scheduler");
+        const bool sched_enabled = !sched_ini.empty() && ini_truthy(sched_ini);
+        if (sched_enabled && rc::rc_hle_count > 0) {
+            engine_logf("[SCHED] Aktif: rc_sched_boot + run_main(0x%08x, thumb=%u), "
+                        "HLE entries=%u.", entry_pc, entry_thumb,
+                        (unsigned)rc::rc_hle_count);
+            rc::rc_sched_boot(s->cpu.mem, s->cpu.mem_size);
+            rc::rc_sched_run_main(entry_pc | entry_thumb, 0);
+            rc::rc_sched_join_all();
+            rc::rc_sched_shutdown();
+            release_guest_mem(s);
+            return;
+        }
+        if (sched_enabled) {
+            engine_logf("[SCHED] scheduler=1 tapi tabel HLE kosong (generate gen/ "
+                        "dengan recompiler_v2 --hle-sched) — memakai jalur lama.");
+        }
+    }
+#endif
 
     // Fungsi tanpa blok rekompilasi diperlakukan sebagai stub return -1 supaya
     // guest bisa melewati stub awal dan log menunjukkan hambatan sebenarnya.

@@ -25,14 +25,22 @@ fi
 # copy: recomp runtime + generated parts (ke folder yang di-gitignore)
 cp "$SRC/recomp.cpp" "$SRC/recomp.h" "$DST/"
 mkdir -p "$DST/gen"
-cp "$SRC"/gen/recompiled_part[0-9][0-9][0-9].cpp "$DST/gen/"
+cp "$SRC"/gen/recompiled_part[0-9]*.cpp "$DST/gen/"
 cp "$SRC"/gen/recompiled_parts.cpp "$DST/gen/"
+
+# Scheduler thread guest (runtime kita sendiri, bukan bagian konten game).
+# Disalin bila tersedia; CMake hanya memasukkannya kalau file itu ada.
+if [ -f "$ROOT/tools/recompiler_v2/runtime/rc_sched.cpp" ]; then
+    cp "$ROOT/tools/recompiler_v2/runtime/rc_sched.h" \
+       "$ROOT/tools/recompiler_v2/runtime/rc_sched.cpp" "$DST/"
+    echo "OK: rc_sched.h/.cpp disalin (scheduler=1 di settings.ini untuk memakai)."
+fi
 
 # Samakan perilaku HLE dengan CI: NID tak dikenal -> log HLE_MISSING + return 0
 python3 "$ROOT/tools/patch_hle_fallback.py" "$DST/recomp.cpp"
 
 echo "OK: full-build sources disalin ke $DST/gen/"
-echo "Jumlah part: $(ls "$DST"/gen/recompiled_part[0-9][0-9][0-9].cpp | wc -l)"
+echo "Jumlah part: $(ls "$DST"/gen/recompiled_part[0-9]*.cpp | wc -l)"
 echo
 echo "Build penuh lokal:"
 echo "  gradle --no-daemon :app:assembleDebug"
