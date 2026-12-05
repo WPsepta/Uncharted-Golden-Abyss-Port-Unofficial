@@ -469,7 +469,9 @@ static const char* kDefaultElfPath =
 // 0x81009ffc juga "invalid" di gen. Blok valid pertama yang bisa dieksekusi
 // adalah crt0 di 0x8100a004 (target `bl` dari module_start).
 // Bisa dioverride di settings.ini: guest_entry=0x8100a004 (0 = pakai e_entry).
-static constexpr uint32_t kDefaultGuestEntry = 0x8100a004u;
+// 0 = pakai entry dari gen/ (rc_entry_pc + rc_entry_thumb, dari module_start).
+// Nilai lama 0x8100a004 diasumsikan ARM padahal itu kode Thumb -> decode salah.
+static constexpr uint32_t kDefaultGuestEntry = 0u;
 
 // Maks blok guest per chunk. run() dipanggil per-chunk supaya kita bisa:
 //   - mencetak progres (pc + jumlah blok),
@@ -921,7 +923,8 @@ static void boot_guest_elf(AppState* s, const char* elf_path) {
                          ge.c_str(), kDefaultGuestEntry);
     }
     if (wanted == 0u) {
-        engine_logf("guest_entry=0: memakai e_entry dari header ELF.");
+        engine_logf("guest_entry=0: memakai entry dari gen/ (rc_entry_pc=0x%08x thumb=%u).",
+                        rc::rc_entry_pc, (unsigned)rc::rc_entry_thumb);
     } else if (wanted < rc::kMemBase || wanted >= rc::kMemBase + rc::kMemSize) {
         engine_logf("guest_entry=0x%08x di luar guest window (0x%08x..0x%08x) — "
                     "diabaikan, pakai e_entry.", wanted, rc::kMemBase,

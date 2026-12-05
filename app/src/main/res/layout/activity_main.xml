@@ -107,7 +107,7 @@
                         android:layout_width="27dp"
                         android:layout_height="27dp"
                         android:layout_gravity="center"
-                        android:contentDescription="Pilih folder aset"
+                        android:contentDescription="Pick asset folder"
                         android:src="@drawable/ic_folder" />
                 </FrameLayout>
             </LinearLayout>
@@ -247,7 +247,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:lineSpacingMultiplier="1.4"
-                    android:text="Antarmuka ini merupakan proyek komunitas / port tidak resmi (unofficial)."
+                    android:text="This interface is a community project / unofficial port."
                     android:textColor="@color/launcher_card_text"
                     android:textSize="16sp" />
 
@@ -256,7 +256,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:lineSpacingMultiplier="1.4"
-                    android:text="Proyek ini tidak berafiliasi dengan, didukung, atau disponsori oleh Sony Interactive Entertainment, Naughty Dog, maupun Bend Studio. Uncharted dan seluruh asetnya adalah milik pemegang hak masing-masing. APK ini tidak mendistribusikan konten game."
+                    android:text="This project is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment, Naughty Dog, or Bend Studio. Uncharted and all its assets belong to their respective rights holders. This APK does not distribute game content."
                     android:textColor="@color/launcher_disclaimer"
                     android:textSize="14sp" />
             </LinearLayout>

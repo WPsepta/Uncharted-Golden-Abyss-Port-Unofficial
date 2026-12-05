@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
 
     private final View[] menuItems = new View[5];
     private int selectedIndex = 0;
-    private String activeTab = "Performa";
+    private String activeTab = "Performance";
     private boolean fullscreen = false;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -123,7 +123,7 @@ public class MainActivity extends Activity {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)));
             } catch (Exception e) {
-                toast("Tidak bisa membuka browser");
+                toast("Cannot open browser");
             }
         });
         findViewById(R.id.closeAbout).setOnClickListener(v -> closeAbout());
@@ -174,11 +174,11 @@ public class MainActivity extends Activity {
     private void copyToClipboard(String label, CharSequence text) {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm == null) {
-            toast("Clipboard tidak tersedia");
+            toast("Clipboard not available");
             return;
         }
         cm.setPrimaryClip(ClipData.newPlainText(label, text));
-        toast("Log disalin ke clipboard");
+        toast("Log copied to clipboard");
     }
 
     private int dp(int v) {
@@ -268,7 +268,7 @@ public class MainActivity extends Activity {
 
     private void buildTabs() {
         tabBar.removeAllViews();
-        for (String name : new String[]{"Performa", "Control", "System", "Info", "Cheat", "Log"}) {
+        for (String name : new String[]{"Performance", "Control", "System", "Info", "Cheat", "Log"}) {
             TextView tab = new TextView(this);
             tab.setText(name);
             tab.setTextSize(12);
@@ -300,7 +300,7 @@ public class MainActivity extends Activity {
         }
         panelHost.removeAllViews();
         switch (name) {
-            case "Performa": buildPerformance(); break;
+            case "Performance": buildPerformance(); break;
             case "Control": buildControl(); break;
             case "System": buildSystem(); break;
             case "Info": buildInfo(); break;
@@ -387,66 +387,66 @@ public class MainActivity extends Activity {
     }
 
     private void buildPerformance() {
-        panelHost.addView(heading("Performa"));
-        panelHost.addView(row("Kualitas grafis", "Pilih kualitas tampilan antarmuka.",
-                spinner(new String[]{"Rendah", "Standar", "Tinggi"}, 1)));
-        panelHost.addView(row("Animasi antarmuka", "Aktifkan transisi dan efek visual.",
+        panelHost.addView(heading("Performance"));
+        panelHost.addView(row("Graphics quality", "Choose the interface display quality.",
+                spinner(new String[]{"Low", "Standard", "High"}, 1)));
+        panelHost.addView(row("Interface animations", "Enable transitions and visual effects.",
                 checkBox(true)));
-        panelHost.addView(note("Pengaturan ini mengatur tampilan antarmuka demo, "
-                + "bukan performa emulator atau game."));
+        panelHost.addView(note("These settings control the demo interface, "
+                + "not emulator or game performance."));
     }
 
     private void buildControl() {
         panelHost.addView(heading("Control"));
-        panelHost.addView(row("Pilih", "Aksi utama pada menu.", valueText("Enter / Tap")));
-        panelHost.addView(row("Kembali", "Menutup halaman pengaturan.", valueText("Esc / Tombol X")));
-        panelHost.addView(row("Navigasi tab", "Pilih kategori pengaturan.", valueText("Tap tab")));
+        panelHost.addView(row("Select", "Primary action on the menu.", valueText("Enter / Tap")));
+        panelHost.addView(row("Back", "Closes the settings page.", valueText("Esc / X button")));
+        panelHost.addView(row("Tab navigation", "Choose a settings category.", valueText("Tap tab")));
     }
 
     private void buildSystem() {
         panelHost.addView(heading("System"));
         Button toggle = new Button(this);
-        toggle.setText("Aktifkan");
+        toggle.setText("Enable");
         toggle.setBackgroundResource(R.drawable.launcher_tab);
         toggle.setTextColor(Color.WHITE);
-        TextView status = valueText(fullscreen ? "Layar penuh" : "Mode jendela");
+        TextView status = valueText(fullscreen ? "Fullscreen" : "Windowed");
         toggle.setOnClickListener(v -> {
             fullscreen = !fullscreen;
             setFullscreen(fullscreen);
-            status.setText(fullscreen ? "Layar penuh" : "Mode jendela");
+            status.setText(fullscreen ? "Fullscreen" : "Windowed");
         });
-        panelHost.addView(row("Layar penuh", "Sembunyikan antarmuka sistem.", toggle));
-        panelHost.addView(row("Status layar", "Kondisi tampilan saat ini.", status));
-        panelHost.addView(note("Mode layar penuh membutuhkan izin sistem dan harus "
-                + "diaktifkan melalui tindakan pengguna."));
+        panelHost.addView(row("Fullscreen", "Hide the system interface.", toggle));
+        panelHost.addView(row("Screen status", "Current display state.", status));
+        panelHost.addView(note("Fullscreen mode requires system permission and must "
+                + "be enabled by a user action."));
     }
 
     private void buildInfo() {
         panelHost.addView(heading("Info"));
-        panelHost.addView(row("Nama aplikasi", "UNCHARTED: GOLDEN ABYSS", null));
-        panelHost.addView(row("Antarmuka", "Android Native UI", null));
-        panelHost.addView(row("Versi UI", "Settings build 2.0", null));
+        panelHost.addView(row("App name", "UNCHARTED: GOLDEN ABYSS", null));
+        panelHost.addView(row("Interface", "Android Native UI", null));
+        panelHost.addView(row("UI version", "Settings build 2.0", null));
     }
 
     private void buildCheat() {
-        panelHost.addView(heading("Cheat Uncharted: Golden Abyss"));
+        panelHost.addView(heading("Uncharted: Golden Abyss cheats"));
         String[][] cheats = {
-                {"God Mode", "Immortal / tidak bisa mati"},
-                {"Infinite Ammo", "Peluru tidak habis"},
-                {"Infinite Health", "Darah tidak berkurang"},
-                {"Infinite Money/Gold", "Uang tidak habis"},
-                {"Unlock All Weapons", "Semua senjata terbuka"},
-                {"Unlock All Treasures", "Semua harta karun terbuka"},
-                {"Unlock All Chapters", "Semua chapter terbuka"},
-                {"No Reload", "Tidak perlu reload"},
-                {"One Hit Kill", "Satu pukul musuh mati"},
-                {"Max Fire Rate", "Kecepatan tembak maksimal"},
+                {"God Mode", "Immortal / cannot die"},
+                {"Infinite Ammo", "Ammo never runs out"},
+                {"Infinite Health", "Health never decreases"},
+                {"Infinite Money/Gold", "Money never runs out"},
+                {"Unlock All Weapons", "All weapons unlocked"},
+                {"Unlock All Treasures", "All treasures unlocked"},
+                {"Unlock All Chapters", "All chapters unlocked"},
+                {"No Reload", "No reload needed"},
+                {"One Hit Kill", "One hit kills enemies"},
+                {"Max Fire Rate", "Maximum fire rate"},
         };
         for (String[] ch : cheats) {
             panelHost.addView(row(ch[0], ch[1], checkBox(false)));
         }
-        panelHost.addView(note("Catatan: Cheat membutuhkan dukungan mesin rekompilasi "
-                + "yang belum ada di build ini."));
+        panelHost.addView(note("Note: cheats need recompilation-engine support "
+                + "that this build does not have yet."));
     }
 
     private void buildLog() {
@@ -462,17 +462,17 @@ public class MainActivity extends Activity {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         Button copy = new Button(this);
-        copy.setText("Salin log");
+        copy.setText("Copy log");
         copy.setBackgroundResource(R.drawable.launcher_tab);
         copy.setTextColor(Color.WHITE);
         copy.setOnClickListener(v -> copyToClipboard("recomp.log", tv.getText()));
         Button refresh = new Button(this);
-        refresh.setText("Muat ulang");
+        refresh.setText("Reload");
         refresh.setBackgroundResource(R.drawable.launcher_tab);
         refresh.setTextColor(Color.WHITE);
         refresh.setOnClickListener(v -> {
             tv.setText(readLog());
-            toast("Log dimuat ulang");
+            toast("Log reloaded");
         });
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -484,7 +484,7 @@ public class MainActivity extends Activity {
 
     private String readLog() {
         File f = logFile();
-        if (!f.exists()) return "recomp.log belum ada.\nJalankan game minimal sekali.";
+        if (!f.exists()) return "recomp.log not found yet.\nRun the game at least once.";
         try {
             byte[] buf = new byte[(int) Math.min(f.length(), 64 * 1024)];
             FileInputStream in = new FileInputStream(f);
@@ -495,7 +495,7 @@ public class MainActivity extends Activity {
             in.close();
             return new String(buf, 0, total, StandardCharsets.UTF_8);
         } catch (java.io.IOException e) {
-            return "Gagal membaca log: " + e.getMessage();
+            return "Failed to read log: " + e.getMessage();
         }
     }
 
@@ -559,7 +559,7 @@ public class MainActivity extends Activity {
         }
         String path = derivePrimaryPath(uri);
         if (path == null || path.trim().isEmpty()) {
-            toast("Folder tidak bisa dipetakan ke path file. Pilih folder di storage internal.");
+            toast("Folder cannot be mapped to a file path. Pick a folder on internal storage.");
             return;
         }
         getSharedPreferences("launcher", MODE_PRIVATE).edit()
@@ -569,7 +569,7 @@ public class MainActivity extends Activity {
         writeSettings();
         refreshFolderStatusText();
         startFolderScan(path);
-        toast("Folder aset dipilih");
+        toast("Asset folder selected");
     }
 
     private static String derivePrimaryPath(Uri uri) {
@@ -707,7 +707,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------
     private void startGame() {
         if (!assetSelected()) {
-            toast("File game belum dipilih. Silakan pilih folder aset.");
+            toast("Game files not selected yet. Pick the asset folder.");
             openFolderPicker();
             return;
         }
@@ -717,7 +717,7 @@ public class MainActivity extends Activity {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
         } catch (Exception e) {
-            toast("Gagal memulai game: " + e.getMessage());
+            toast("Failed to start game: " + e.getMessage());
         }
     }
 
