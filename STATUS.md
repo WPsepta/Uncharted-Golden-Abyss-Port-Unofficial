@@ -1,266 +1,94 @@
 # STATUS — Uncharted: Golden Abyss Unofficial Port
 
-> Catatan jujur untuk siapa pun yang ingin melanjutkan proyek ini.
-> Update terakhir: commit `c81801e`.
+> Honest checkpoint. Historical context, not new instructions.
+> Last updated against commit `dd1bbc6`.
+> Goal: native Android port (no emulator) of Uncharted: Golden Abyss (PS Vita, PCSA00029) via static recompilation + HLE syscalls.
 
-## Ringkasan singkat
+## Current truth (short)
 
-Repositori ini adalah **launcher + shell native + kumpulan build-time patcher**
-untuk port Android dari *Uncharted: Golden Abyss* (PS Vita, PCSA00029).
+- **Game is NOT yet playable.** Guest scaffold + launcher + recompiler + HLE foundation work; **no verified render-to-gameplay**.
+- **Native Android port, no emulator** is the goal. Any mention of Vita3K is historical/alternative, not part of this project.
+- **No claim** current APK passes on device. Must test artifact after rebuild + read `recomp.log`.
+- **No token/license/game-content commits.** Clean-room rules below are hard.
 
-**Game BELUM bisa dimainkan.** Guest (kode game hasil rekompilasi) masih macet
-di fase inisialisasi dan tidak pernah mencapai render. Yang sudah berfungsi
-adalah scaffold-nya: launcher, pemindai aset, UI, controller, dan overlay log.
+## Last device log (known)
 
-Jangan mengira build FULL langsung menghasilkan game yang jalan — tidak.
+From real device run (prior build):
 
-## Yang sudah pasti berfungsi
+- Assets scan OK: `total=207 btex=0 png=187 errors=0`; `btex=0 bsm=0` but `use_game_elf=1` -> boot continues. **Assets not fully extracted from PFS**; no `.bstex`/`.bsm` in APK. Not claiming assets are ready.
+- ELF found: `9482362 byte`, magic `7f454c46`. `e_entry=0x00815e34` invalid for NPDRM -> **entry from `gen/`** (`rc_entry_pc=0x81009ffc`, `rc_entry_thumb=1`). Earlier `kDefaultGuestEntry=0x8100a004 + thumb=0` was wrong; fixed `kDefaultGuestEntry=0`.
+- `rc::rc_boot OK: guest memory 256 MiB`.
+- Guest executes **390 blocks** then stops: `RC_UNIMPL @0x81816472 "ldc"`, `faulted=1`.
+- **`rc_hle_dispatch` not called before stop; `HLE belum pernah dipanggil`.** No GXM calls. Not HLE / not NULL pointer — **translator gap**.
+- Previously crash point was `RC_UNIMPL "ldc"`; note `STATUS` corrected: earlier contradictory notes are obsolete.
 
-- Launcher **native** (View Android, tanpa WebView): Mulai / Pengaturan /
-  Tentang / Keluar + pemilih folder aset. Desain mengikuti `uncharted.html`
-  lama; file HTML aslinya diarsipkan di `tools/launcher_ui_reference/` dan
-  tidak lagi dibundel ke APK.
-- Tanpa highlight biru & teks tidak bisa disalin (CSS `user-select:none` +
-  blokir `selectstart`/`contextmenu` + `setLongClickable(false)`)
-- Navigasi controller: D-Pad/arrow = pindah pilihan (tombol kuning),
-  A / DPAD_CENTER / Enter = jalankan, B = tutup panel
-  (`MainActivity.dispatchKeyEvent()` → `window.gamepadKey()`)
-- Pemindai aset (~28.336 file) + loader `.bstex` + overlay ImGui
-- CI GitHub Actions menghasilkan APK dari `source_code.zip` yang diunggah manual
+### `ldc` fix status (commit `dd1bbc6`)
 
-## Kondisi guest saat ini (dari log device)
+Local + pushed:
 
-```
-hle_calls=0     ← guest TIDAK PERNAH memanggil fungsi GXM mana pun
-```
+1. `tools/recompiler_v2/recomp2.py`: remove **`ldc`** from `_SUSPICIOUS_ARM_PREFIX` so discovery/translation can include it.
+2. `app/src/main/cpp/android_main.cpp`: fault handler **skips `ldc`** (`strncmp(what,"ldc",3)`), logs `NOTE: ldc ... skipped ... continuing`, **does not print fatal `KESIMPULAN` for `ldc`**; guest should continue. *Not verified on device.*
+3. **App text**: `strings.xml` + `activity_main.xml` converted obvious strings to English (Start/Settings/About/Exit, ABOUT/SETTINGS, legal). My added `ldc` comments/logs are English. **BUT** pre-existing Indonesian in `android_main.cpp` logs + `STATUS.md` remain; **not claiming whole app is Indonesian-free**. If required, sweep all app strings/logs + resource files. *(Chat/meta to user may remain Bahasa Indonesia; requirement here is app text.)*
 
-Loop yang berulang:
+## Recompiler v2 (verified separately, not game-ready)
 
-```
-0x81386c46 → 0x81389768 → 0x81389498 → ... → 0x813897a6 → ulang
-r5 naik ~0x80000 (512 KiB) per iterasi
-```
+- `tools/recompiler_v2/recomp2.py`: ARMv7/Thumb-2, Capstone recursive descent, IT tracking, pointer scan. `--entry`, `--force-thumb`, `--hle-sched`.
+- **Selftests `tools/recompiler_v2/selftest/run_all_tests.sh`: ALL PASS vs `qemu-arm`** (integer, VFP, NEON, miniz, torture). Not proof game boots.
+- Real ELF recompile earlier: ~2.286.207 insns, ~18.991 funcs, ~4.947 uncovered (~0.22%), 12 unresolved branches, 470 tbb/tbh. Not guarantee `ldc` now fully lowered.
+- `tools/recompiler_v2/verify_main_elf.py`: **431/431** import stubs, **135/135** GXM stubs; exec 9.4MB in PT_LOAD `0x81000000`.
+- `runtime/rc_sched.{h,cpp}` + `scheduler=1` + `--hle-sched`; scheduler selftests pass. **Not verified in Android launcher/device.**
 
-Fase terakhir yang diperbaiki: `sceKernelAllocMemBlock` dengan batas 256 MiB
-dan heap cyclic (wrap + eviksi). Hasilnya belum terverifikasi menkonvergen.
+## ELF source (own dump only; never committed)
 
-## Koreksi diagnosis penting (jangan diulang)
+`/tmp/opencode/uga-port/tools/get_decrypted_elf.sh` proven pipeline:
 
-Dulu saya mengira `0x0c20d060` adalah alamat entry thread di modul eksternal.
-**Itu salah.** Dari tabel import ELF + `vitasdk/db/360/SceSysmem.yml` +
-call site ABI + nama block guest (`"test"`, `"AudioStreamBuffer"`):
+1. PFS `psvpfsparser` + klicensee from `sce_sys/package/work.bin` (16B @0x50) + public F00D `http://cma.henkaku.xyz`.
+2. NPDRM SELF -> ELF `psvdec util/self2elf.py -k work.bin`.
+3. ELF32-LE ARM 9.48MB; module_start NID `0x935CD196`, entry `0x81009ffd`/`0x81009ffc`; `e_entry=0x00815e34` invalid NPDRM data.
+4. `uncharted_decrypted.elf`, `.self`, `.sfo`, `work.bin`, dumps, `gen/`, `recomp.cpp/h`, `source_code.zip`: **not committed**.
 
-| Stub | NID | Fungsi |
-|---|---|---|
-| `0x81815ca4` | `0xB9D5EBDE` | `sceKernelAllocMemBlock(name, memType, size, opt)` |
-| `0x81815c94` | `0xB8EF5818` | `sceKernelGetMemBlockBase(uid, void** base)` |
-| `0x81815c84` | `0xA91E15EE` | `sceKernelFreeMemBlock(uid)` |
+## Build / APK status (accurate)
 
-`0x0c20d060` / `0x0c208060` adalah konstanta
-`SCE_KERNEL_MEMBLOCK_TYPE_USER_MAIN_RW` / `_NC_RW` — **bukan alamat kode**.
+**Build:** GitHub Actions `.github/workflows/build_apk.yml`, Gradle `8.10.2`, JDK17, SDK34, NDK `26.3.11579264`, `-O2 -g0`, `-O2 -g0`, 16KB align `PT_LOAD align 0x4000`, debug signing. `source_code.zip` supplied separately; CI applies `patch_hle_fallback.py -> patch_gen_blocks.py -> regen_invalid_region.py -> patch_mrc_c13.py -> patch_ldrd_strd.py -> patch_spin_break.py -> patch_bkpt.py -> patch_gxm_render.py -> patch_scan_async.py`. `settings.gradle` + `source_code.zip` needed; earlier local Gradle4.4.1 failed; CI failures occurred but latest dispatch results must be checked.
 
-Guest melakukan binary-search ukuran blok: `size = r5 + 0x08000000`, lalu
-`cmp r0,0; bge` menentukan cabang sukses/gagal.
+**APK artifacts (not equivalent):**
 
-## Sumber pengetahuan yang dipakai
-
-- `https://vitasdk.org/` → API docs + repo `vitasdk/vita-headers`
-- `vita-headers/db/360/*.yml` — 156 file, 9.464 NID. Dari 431 stub di project
-  ini, **398 berhasil dinamai**, 33 masih anonim.
-- Modul terbanyak: SceGxm (121), SceLibFios2 (42), SceLibc (39),
-  SceAvcodecUser (28), SceCommonDialog (27).
-
-Nama GXM yang sudah terpetakan (misalnya): `sceGxmInitialize` (`#77`),
-`sceGxmCreateContext` (`#106`), `sceGxmBeginScene` (`#7`), `sceGxmDraw` (`#11`),
-`sceGxmEndScene` (`#14`), `sceGxmDisplayQueueAddEntry` (`#109`).
-
-## Yang masih hilang (pekerjaan sebenarnya)
-
-1. **GXM HLE → OpenGL.** Ini bukan patch kecil. Perlu command buffer, shader,
-   texture swizzling, render target, display queue. Tanpa ini tidak ada frame,
-   termasuk menu game.
-2. Scheduler / thread resmi (`sceKernelCreateThread` NID `0xC5C11EE7`,
-   `sceKernelStartThread` `0xF08DE149` belum pernah terpanggil).
-3. Input `sceCtrl`, font, dan sistem aset_runtime.
-
-Rekomendasi: pelajari implementasi **Vita3K** sebagai referensi, lalu bidik
-tonggak yang bisa diukur: *guest berhasil memanggil `sceGxmInitialize` /
-`sceGxmCreateContext` lewat HLE*. Itu baru progres nyata berikutnya.
-
-## Cara build
-
-CI: jalankan `workflow_dispatch` pada `build_apk.yml` dengan input:
-
-```
-source_url = https://github.com/WPsepta/Uncharted-Golden-Abyss-Port-Unofficial/releases/download/V1/source_code.zip
-```
-
-Abaikan run `push` yang gagal — yang dipakai adalah `workflow_dispatch`
-dengan `headSha` sama dengan commit terakhir.
-
-Urutan patcher (di `tools/`), sesuai CI:
-
-```
-patch_hle_fallback.py → patch_gen_blocks.py → regen_invalid_region.py
-→ patch_mrc_c13.py → patch_ldrd_strd.py → patch_spin_break.py
-→ patch_bkpt.py → patch_gxm_render.py → patch_scan_async.py
-```
-
-Semua perbaikan kode game **wajib** berupa build-time patcher di `tools/`.
-
-## Aturan clean-room (jangan dilanggar)
-
-Jangan pernah commit ke repo publik:
-- `gen/`, `recomp.cpp`, `recomp.h`
-- dump / `.elf` / `.self` / `eboot.bin`
-- `source_code.zip`
-- aset game hasil dekripsi
-
-Hak cipta game asli: Sony Interactive Entertainment / Bend Studio /
-Naughty Dog. Proyek ini tidak berafiliasi dan tidak disetujui mereka.
-
-## Catatan terakhir
-
-Kalau tujuan Anda adalah **memainkan game sekarang**, Vita3K adalah jalan yang
-sudah terbukti. Repo ini lebih cocok dipandang sebagai eksperimen
-reverse-engineering jangka panjang.
-
-## Pembaruan: recompiler v2 + scheduler thread guest
-
-Ditambahkan di `tools/recompiler_v2/` (tidak mengubah pipeline lama):
-
-- **`recomp2.py`** — front-end ARMv7/Thumb-2 baru memakai Capstone dengan
-  recursive descent (entry + `STT_FUNC` + target cabang + pemindaian pointer
-  fungsi), pelacakan IT-block eksplisit, dan laporan coverage jujur
-  (`coverage.json`). Ini mengganti decoder lama yang menghasilkan ~70%
-  instruksi `invalid`.
-- **`runtime/rc_sched.{h,cpp}`** — scheduler thread guest nyata: satu thread
-  host per thread guest, masing-masing punya `Cpu` sendiri di atas memori guest
-  bersama; mutex, semafor, event flag, `DelayThread`, `ExitThread`.
-- **Launcher** (`android_main.cpp`): jalur scheduler opt-in lewat
-  `scheduler=1` di `settings.ini`; hanya aktif bila `gen/` dibuat dengan
-  `recomp2.py --hle-sched`. Tanpa itu, perilaku lama (dummy tick) dipertahankan.
-
-Status verifikasi: seluruh test di `tools/recompiler_v2/selftest/` lulus
-(`run_all_tests.sh`) — perbandingan per-instruksi terhadap `qemu-arm`, VFP/NEON,
-miniz (deflate+inflate), dan scheduler (mutex/semafor antar thread guest).
-Integrasi launcher **belum diuji di device** (butuh build Android + ELF asli).
-
-Game tetap belum bisa dimainkan; blocker utamanya masih ELF terdekripsi dan
-HLE GXM.
-
-## Pembaruan: ELF game berhasil didapat dari dump sendiri
-
-Rantai yang terbukti (semua memakai dump milik sendiri, tanpa file bajakan):
-
-1. **PFS layer** (`sce_pfs/files.db` + `unicv.db`, terenkripsi penuh):
-   `psvpfsparser` (psvpfstools) dengan **klicensee dari `sce_sys/package/work.bin`**
-   (16 byte di offset 0x50) + F00D service publik -> `uncharted.self` menjadi
-   SELF asli (`SCE\0`). Hash tree PFS dan keystone HMAC retail lolos.
-2. **SELF layer (NPDRM, self_type=8)**: `psvdec util/self2elf.py -k work.bin`
-   mendekripsi 3 segmen (AES-CTR) lalu mendekompresi (zlib) -> ELF32 ARM
-   9,48 MB.
-3. **Verifikasi** (`tools/recompiler_v2/verify_main_elf.py`): 431/431 stub
-   import dari peta asli ada di dalam kode, 135/135 stub SceGxm, kode eksekusi
-   9,4 MB di PT_LOAD 0x81000000 -> executable utama Uncharted: Golden Abyss.
-
-Catatan: `e_entry` pada eboot NPDRM tidak valid (menunjuk data); entry yang
-berarti adalah `module_start` (NID 0x935CD196). Pipeline lokal ada di
-`tools/get_decrypted_elf.sh` (butuh psvpfsparser + psvdec; file game tidak
-pernah masuk repo).
-
-## CHECKPOINT (terakhir diperbarui: 2026-12-05) — untuk melanjutkan
-
-> Bagian ini diperbarui setiap ada hasil atau kesalahan, supaya pekerjaan bisa
-> dilanjutkan dari titik terakhir tanpa mengulang.
-
-### Posisi terakhir
-
-| Milestone | Status |
+| Path | State |
 |---|---|
-| Recompiler v2 (ARMv7/Thumb-2, Capstone) | SELESAI - suite selftest ALL PASS vs qemu-arm |
-| `uncharted_decrypted.elf` dari dump sendiri | SELESAI - 9,48 MB, terverifikasi executable utama |
-| Rekompilasi image asli | SELESAI - 2.286.207 instruksi, 18.991 fungsi, 4.947 uncovered (0,22%), 12 target cabang unresolved, 470 tabel tbb/tbh |
-| Scheduler thread guest | SELESAI - `runtime/rc_sched.{h,cpp}`, test lulus |
-| Launcher native (tanpa WebView) | SELESAI - layout/warna/ikon dari desain HTML lama; terbaru: tombol Salin log, chip GitHub kanan atas, versi di bawah tengah |
-| Build APK sandbox | BERHASIL: run FINAL 47517716847 (gen v2 + launcher native + gate aset + 16 KB). APK tunggal: `/sdcard/Download/UnchartedPort-latest.apk`. `lib/arm64-v8a/libuncharted.so` 284,6 MB, debug-signed |
-| Eksekusi guest / GXM | BELUM DIMULAI |
+| `/sdcard/Download/UnchartedPort-latest.apk` | **115.208.138 byte (~110M)** after run `47577069480` artifact `15957440757`. Contains `arm64-v8a/libuncharted.so` **69.601.832** + `armeabi-v7a/libuncharted.so` **38.789.268** + `classes.dex`, 47 files. **Built before `dd1bbc6`; `ldc` string NOT found; NOT latest.** |
+| `/sdcard/Download/UnchartedPort-v1.1.0-final.apk` | ~291MB, arm64-v8a, `libuncharted.so` ~284.6MB, debug-signed; historical. |
+| `/sdcard/Download/UnchartedPort-v1.1.0-2.apk` | 110MB dual-ABI historical (gen V1); NOT verified latest. |
+| `/sdcard/Download/UnchartedPort-v1.1.0-ui-final.apk` | UI artifact historical. |
 
-### Lokasi file penting di mesin ini
+- `/sdcard/Download/UnchartedPort-latest.apk` = **currently old 110M**, not verified `dd1bbc6`. **Rebuild dispatched after push `dd1bbc6`; no re-download + `strings` + device test yet.** Smaller size can mean dual-ABI/compression/old source, not success.
+- `app/src/main/gen/` local output untracked; **not** committed (clean-room).
 
-```
-/tmp/opencode/uncharted_decrypted.elf        ELF utama (JANGAN masuk repo)
-/tmp/opencode/uga-dec/                        dump PFS terdekripsi (gamedata.bin 3 GB)
-/tmp/opencode/uga-keys/work.bin               lisensi NPDRM (klicensee di 0x50..0x60)
-/tmp/opencode/uga-real-gen/gen/               hasil recomp2 untuk ELF asli (478 MB)
-/tmp/opencode/source_code_v2.zip              gen + recomp.cpp/h untuk CI sandbox
-/tmp/opencode/uga-port/                       clone repo (perubahan lokal)
-/tmp/opencode/tools/                         psvpfstools, vita-toolchain, psvdec
-```
+## What works
 
-### Pipeline yang sudah terbukti
+- Launcher **native Android**, no WebView; Android `View`, XML; `MainActivity`.
+- Start/Settings/About/Exit; Settings categories Performance/Control/System/Info/Cheat/Log; **Log** + **Copy log**; `recomp.log`.
+- Controller key handling; asset folder picker; asset scanner (~28.336 files scanner historically; current app total 207 in log); `.bstex` loader + ImGui overlay (but `btex=0`, skip draw).
+- `use_game_elf=1`, `game_elf_path=/storage/emulated/0/Download/uncharted_decrypted.elf`, `guest_entry=0`; `e_entry` no longer boot blocker; `stub_missing_blocks=1`.
+- `uncharted_decrypted.elf` restored `/sdcard/Download/uncharted_decrypted.elf`.
+- Gate: assets optional if ELF active. **Not claiming game assets rendered.**
 
-1. PFS: `psvpfsparser -i <app_dir> -o <out> -k <klicensee> -f http://cma.henkaku.xyz`
-2. SELF NPDRM -> ELF: `python3 <psvdec>/util/self2elf.py -i <self> -o <elf> -k <work.bin>`
-3. Verifikasi: `python3 tools/recompiler_v2/verify_main_elf.py <elf>`
-4. Rekompilasi: `python3 tools/recompiler_v2/recomp2.py --elf <elf> --out <dir> --entry 0x81009ffd --force-thumb`
-5. Build sandbox: push `source_code.zip` + repo ke sandbox privat -> GitHub Actions.
+## What is missing (real work)
 
-### Yang sudah diperbaiki selama build (jangan diulang)
+1. **Rebuild `dd1bbc6` + re-download APK + `strings` verify `ldc` + device test** proves `ldc` passes and reveals next blocker.
+2. **Translator `ldc`/coprocessor lowering** may still need explicit emulation; current fix *skips* `ldc`, not correctness proof. Next blocker unknown.
+3. **GXM HLE -> GLES**: `sceGxmInitialize`, `sceGxmCreateContext`, `sceGxmBeginScene`, `sceGxmDraw`, `sceGxmEndScene`, `sceGxmDisplayQueueAddEntry`, command buffers, shaders, textures/swizzling, render targets, display queue. Currently **no verified `sceGxm*`, `hle_calls=0`, `CmdLists=0`, `Texture ID=0`, `Skip draw`**.
+4. **Scheduler/thread HLE** real game path verification; `sceKernelCreateThread` / `sceKernelStartThread` not proven called.
+5. **Assets**: PFS-extracted assets not in app; `btex=0`, `bsm=0`, `bstex=0`, `xvag/bsm/...` not proven. Fios2/io not complete.
+6. **Input/font/runtime/audio**: `sceCtrl`, font, remaining 431-NID/33 anonymous HLE, `SceAvcodecUser`, `SceCommonDialog`, `SceLibFios2`, etc. `SceSysmem` mem blocks implemented, not whole system.
+7. **`RomFS/gamedata.bin`/NPDRM data** separate; no APK game content.
 
-- STM dengan PC: `_v7` tidak dideklarasikan -> store PC pakai konstanta.
-- Glob part `[0-9][0-9][0-9]` -> `[0-9]*` (part1000+).
-- Simbol telemetri `rc_dbg_*` -> jalankan `tools/patch_hle_fallback.py` pada recomp.cpp.
-- Kurung kurawal RRX tidak seimbang -> diperbaiki + guard keseimbangan per blok.
-- AAPT menolak `maxWidth="90%"` -> diatur di Java.
-- Job mati tanpa error -> `-O2 -g0` untuk kode game (bukan `-O0 -g`).
+## Clean-room / do not commit
 
-### Langkah berikutnya (prioritas)
+Never commit: `gen/`, `app/src/main/gen/`, `recomp.cpp`, `recomp.h`, `uncharted_decrypted.elf`, `.elf`, `.self`, `eboot.bin`, `source_code.zip`, dump/PFS, `work.bin`, `klicensee`, `.sfo`, `gamedata.bin`, `.bstex`, `.bsm`, tokens (GitHub/NPDRM), private keys, licenses, game assets. `gen` kept outside repo / release `source_code.zip`. CI `forbidden-files` guard. `.gitignore`. Bahasa/checkpoint files not secret; secrets never.
 
-1. Build ulang SANDBOX setelah perubahan terakhir (gate aset) dan ambil APK.
-2. Pasang APK di HP, buka launcher native, cek tampilan.
-3. Jalankan game dari launcher, baca `recomp.log` (tab Log -> Salin log):
-   - blok pertama yang gagal / HLE yang belum ada akan tercatat.
-4. Iterasi: tambah HLE syscall yang dibutuhkan, ulang gen hanya bila recompiler berubah.
-5. Setelah guest stabil: GXM HLE -> renderer GLES.
+## Next (no invented results)
 
-### Log device terakhir (dianalisis)
-
-`ERROR: aset game tidak ditemukan (btex=0, bsm=0)` -> engine lama menolak boot
-karena aset belum diekstrak (masih di PFS), lalu kembali ke launcher. Juga
-`game_elf_path` menunjuk file yang sudah dihapus. Tindakan:
-- `uncharted_decrypted.elf` dikembalikan ke `/sdcard/Download/uncharted_decrypted.elf`.
-- Gate aset di `android_main.cpp` dilewati bila `use_game_elf=1` dan ELF ada.
-- Launcher native: tab pengaturan kini mengisi lebar penuh (weight 1).
-- Log berikutnya: gate aset LEWAT, ELF ditemukan, render loop jalan, tetapi
-  validasi header menolak `e_entry=0x00815e34` (di luar guest window). Itu normal
-  untuk eboot NPDRM -> syarat e_entry dihapus; entry efektif dari module_start
-  (`gen/`) atau `guest_entry` di settings.ini.
-- Build run 47521294256 SUKSES dengan perbaikan itu; APK tunggal terbaru:
-  `/sdcard/Download/UnchartedPort-latest.apk` (tanda tangan valid).
-- Log berikutnya (BESAR): guest BERJALAN 389 blok lalu berhenti di
-  `RC_UNIMPL @0x81816472 "ldc"`. Penyebab: translator belum mendukung
-  instruksi coprocessor `ldc` -> dipaksa ke `RC_UNIMPL` fault.
-  Perbaikan: kode `android_main.cpp` dimodifikasi agar fault handler
-  mengabaikan `ldc` instruksi (seperti `patch_bkpt.py` untuk breakpoints),
-  sehingga guest bisa melanjut ke blok berikutnya tanpa berhenti.
-  Catatan: APK harus dibuild ulang dengan perubahan ini untuk efektif.
-- Build run 47525369086 SUKSES (entry fix + English). APK di
-  `/sdcard/Download/UnchartedPort-latest.apk` (tanpa ldc fix yet).
-- Build selanjutnya (pending): kembalikan `android_main.cpp` perubahan
-  `ldc` skip, rebuild APK lewat Gradle + Android SDK, uji guest melanjut
-  lewat `ldc` ke blocker selanjutnya.
-
-### Hasil build terakhir
-
-- APK FINAL (16 KB page alignment, terverifikasi `PT_LOAD` align 0x4000):
-  `/sdcard/Download/UnchartedPort-v1.1.0-final.apk` (291 MB, arm64-v8a)
-- APK UI terbaru (salin log, github kanan atas, versi bawah tengah):
-  `/sdcard/Download/UnchartedPort-v1.1.0-ui-final.apk`
-- `.so` game: 284,6 MB, debug-signed valid
-- APK lama (gen V1, dual-ABI): 110 MB di `/sdcard/Download/UnchartedPort-v1.1.0-2.apk`
-
-### Catatan
-
-- Token GitHub dan file lisensi TIDAK boleh masuk repo.
-- Sandbox build privat dipakai agar kode game tidak pernah publik.
+1. Check dispatched CI; if fail, read job error (not empty `{}`); fix `settings.gradle`/Gradle/source_code.
+2. `source_code.zip` valid; `source_url`; `forbidden-files` green; `Assemble debug APK` green; **artifact exists**.
+3. Re-download artifact; `unzip -l`; `strings libuncharted.so | grep 'NOTE: ldc'`; `apksigner verify`; then `cp` `/sdcard/Download/UnchartedPort-latest.apk`.
+4. Install on Android; launch; `recomp.log` tab **Log → Copy log**; find next `RC_UNIMPL/NO_BLOCK/HLE_MISSING/HLE_MISSING/GUEST_FAULT`; iterate HLE/recompiler; **app text English sweep if strict**; test GXM. **No claim game runs until observed.**
