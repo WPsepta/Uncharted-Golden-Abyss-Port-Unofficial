@@ -271,15 +271,20 @@ public class MainActivity extends Activity {
         for (String name : new String[]{"Performa", "Control", "System", "Info", "Cheat", "Log"}) {
             TextView tab = new TextView(this);
             tab.setText(name);
-            tab.setTextSize(13);
+            tab.setTextSize(12);
             tab.setTextColor(Color.WHITE);
             tab.setGravity(Gravity.CENTER);
+            tab.setSingleLine(true);
+            tab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tab.setMinWidth(0);
             tab.setBackgroundResource(R.drawable.launcher_tab);
-            int px = dp(10), py = dp(8);
+            int px = dp(6), py = dp(8);
             tab.setPadding(px, py, px, py);
+            // Semua tab berbagi lebar sama -> baris penuh dari kiri sampai kanan
+            // (di HTML: .settings-tab{flex:1 1 0}).
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(6);
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = dp(4);
             tab.setLayoutParams(lp);
             tab.setOnClickListener(v -> showTab(name));
             tabBar.addView(tab);
