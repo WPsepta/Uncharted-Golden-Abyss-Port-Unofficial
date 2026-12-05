@@ -183,7 +183,7 @@ pernah masuk repo).
 | Rekompilasi image asli | SELESAI - 2.286.207 instruksi, 18.991 fungsi, 4.947 uncovered (0,22%), 12 target cabang unresolved, 470 tabel tbb/tbh |
 | Scheduler thread guest | SELESAI - `runtime/rc_sched.{h,cpp}`, test lulus |
 | Launcher native (tanpa WebView) | SELESAI - layout/warna/ikon dari desain HTML lama |
-| Build APK sandbox | BERHASIL sekali (run 47508383346, arm64, `-O2 -g0`); run terbaru dengan 16 KB page alignment sedang berjalan |
+| Build APK sandbox | BERHASIL (run 47508383346): `UnchartedPort-v1.1.0-2.apk` 291 MB, `lib/arm64-v8a/libuncharted.so` 284,6 MB, debug-signed & valid. Run terbaru (16 KB alignment) menyusul |
 | Eksekusi guest / GXM | BELUM DIMULAI |
 
 ### Lokasi file penting di mesin ini
@@ -223,6 +223,12 @@ pernah masuk repo).
    - blok pertama yang gagal / HLE yang belum ada akan tercatat.
 4. Iterasi: tambah HLE syscall yang dibutuhkan, ulang gen hanya bila recompiler berubah.
 5. Setelah guest stabil: GXM HLE -> renderer GLES.
+
+### Hasil build terakhir
+
+- APK: `/tmp/opencode/apk2/UnchartedPort-v1.1.0-2.apk` (291 MB, arm64-v8a)
+- `.so` game: 284,6 MB
+- APK lama (gen V1, dual-ABI): 110 MB di `/sdcard/Download/UnchartedPort-v1.1.0-2.apk`
 
 ### Catatan
 
