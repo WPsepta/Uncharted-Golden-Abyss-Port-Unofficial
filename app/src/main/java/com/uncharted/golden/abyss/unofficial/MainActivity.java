@@ -2,6 +2,9 @@ package com.uncharted.golden.abyss.unofficial;
 
 import android.app.Activity;
 import android.app.NativeActivity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -70,6 +73,7 @@ public class MainActivity extends Activity {
     private ImageView titleImage;
     private LinearLayout githubChip;
     private TextView tvFolderStatus;
+    private TextView tvVersion;
     private TextView tvToast;
     private FrameLayout aboutScreen;
     private FrameLayout settingsScreen;
@@ -96,6 +100,8 @@ public class MainActivity extends Activity {
         titleImage = findViewById(R.id.titleImage);
         githubChip = findViewById(R.id.githubChip);
         tvFolderStatus = findViewById(R.id.tvFolderStatus);
+        tvVersion = findViewById(R.id.tvVersion);
+        tvVersion.setText("versi " + appVersionName());
         tvToast = findViewById(R.id.tvToast);
         aboutScreen = findViewById(R.id.aboutScreen);
         settingsScreen = findViewById(R.id.settingsScreen);
@@ -155,6 +161,24 @@ public class MainActivity extends Activity {
         v.setLayoutParams(lp);
         v.setX(x);
         v.setY(y);
+    }
+
+    private String appVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "-";
+        }
+    }
+
+    private void copyToClipboard(String label, CharSequence text) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) {
+            toast("Clipboard tidak tersedia");
+            return;
+        }
+        cm.setPrimaryClip(ClipData.newPlainText(label, text));
+        toast("Log disalin ke clipboard");
     }
 
     private int dp(int v) {
@@ -430,15 +454,27 @@ public class MainActivity extends Activity {
         tv.setBackgroundResource(R.drawable.launcher_row_bg);
         tv.setPadding(dp(12), dp(10), dp(12), dp(10));
         panelHost.addView(tv);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button copy = new Button(this);
+        copy.setText("Salin log");
+        copy.setBackgroundResource(R.drawable.launcher_tab);
+        copy.setTextColor(Color.WHITE);
+        copy.setOnClickListener(v -> copyToClipboard("recomp.log", tv.getText()));
         Button refresh = new Button(this);
-        refresh.setText("Muat ulang log");
+        refresh.setText("Muat ulang");
         refresh.setBackgroundResource(R.drawable.launcher_tab);
         refresh.setTextColor(Color.WHITE);
         refresh.setOnClickListener(v -> {
             tv.setText(readLog());
             toast("Log dimuat ulang");
         });
-        panelHost.addView(refresh);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        actions.addView(copy, alp);
+        actions.addView(refresh, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        panelHost.addView(actions);
     }
 
     private String readLog() {
