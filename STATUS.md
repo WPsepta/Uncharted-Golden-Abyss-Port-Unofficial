@@ -183,7 +183,7 @@ pernah masuk repo).
 | Rekompilasi image asli | SELESAI - 2.286.207 instruksi, 18.991 fungsi, 4.947 uncovered (0,22%), 12 target cabang unresolved, 470 tabel tbb/tbh |
 | Scheduler thread guest | SELESAI - `runtime/rc_sched.{h,cpp}`, test lulus |
 | Launcher native (tanpa WebView) | SELESAI - layout/warna/ikon dari desain HTML lama; terbaru: tombol Salin log, chip GitHub kanan atas, versi di bawah tengah |
-| Build APK sandbox | BERHASIL 2x: run 47508383346 (291 MB) dan run FINAL 47509940178 dengan 16 KB page alignment (Android 15+). `lib/arm64-v8a/libuncharted.so` 284,6 MB, debug-signed & valid |
+| Build APK sandbox | BERHASIL: run FINAL 47517716847 (gen v2 + launcher native + gate aset + 16 KB). APK tunggal: `/sdcard/Download/UnchartedPort-latest.apk`. `lib/arm64-v8a/libuncharted.so` 284,6 MB, debug-signed |
 | Eksekusi guest / GXM | BELUM DIMULAI |
 
 ### Lokasi file penting di mesin ini
