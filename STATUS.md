@@ -238,6 +238,14 @@ karena aset belum diekstrak (masih di PFS), lalu kembali ke launcher. Juga
   (`gen/`) atau `guest_entry` di settings.ini.
 - Build run 47521294256 SUKSES dengan perbaikan itu; APK tunggal terbaru:
   `/sdcard/Download/UnchartedPort-latest.apk` (tanda tangan valid).
+- Log berikutnya (BESAR): guest BERJALAN 389 blok lalu berhenti di
+  `RC_UNIMPL @0x81816472 "ldc"`. Penyebab: entry dipaksa ke 0x8100a004
+  dengan `thumb=0` (ARM) padahal kode di sana Thumb -> decode salah mode.
+  Perbaikan: `kDefaultGuestEntry = 0` -> entry dari `gen/`
+  (`rc_entry_pc=0x81009ffc`, `rc_entry_thumb=1`). Teks UI launcher juga
+  dipindah ke English (permintaan dj).
+- Build run 47525369086 SUKSES (entry fix + English). APK di
+  `/sdcard/Download/UnchartedPort-latest.apk`.
 
 ### Hasil build terakhir
 
