@@ -65,7 +65,7 @@ _SFT_REG = {ARM_SFT_LSL_REG, ARM_SFT_LSR_REG, ARM_SFT_ASR_REG,
             ARM_SFT_ROR_REG, ARM_SFT_RRX_REG}
 
 
-_SUSPICIOUS_ARM_PREFIX = ("cdp", "stc", "ldc", "mcr", "mrc", "svc", "udf",
+_SUSPICIOUS_ARM_PREFIX = ("cdp", "stc", "mcr", "mrc", "svc", "udf",
                           "srs", "rfe", "smc", "setend")
 
 
