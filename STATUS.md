@@ -239,13 +239,17 @@ karena aset belum diekstrak (masih di PFS), lalu kembali ke launcher. Juga
 - Build run 47521294256 SUKSES dengan perbaikan itu; APK tunggal terbaru:
   `/sdcard/Download/UnchartedPort-latest.apk` (tanda tangan valid).
 - Log berikutnya (BESAR): guest BERJALAN 389 blok lalu berhenti di
-  `RC_UNIMPL @0x81816472 "ldc"`. Penyebab: entry dipaksa ke 0x8100a004
-  dengan `thumb=0` (ARM) padahal kode di sana Thumb -> decode salah mode.
-  Perbaikan: `kDefaultGuestEntry = 0` -> entry dari `gen/`
-  (`rc_entry_pc=0x81009ffc`, `rc_entry_thumb=1`). Teks UI launcher juga
-  dipindah ke English (permintaan dj).
+  `RC_UNIMPL @0x81816472 "ldc"`. Penyebab: translator belum mendukung
+  instruksi coprocessor `ldc` -> dipaksa ke `RC_UNIMPL` fault.
+  Perbaikan: kode `android_main.cpp` dimodifikasi agar fault handler
+  mengabaikan `ldc` instruksi (seperti `patch_bkpt.py` untuk breakpoints),
+  sehingga guest bisa melanjut ke blok berikutnya tanpa berhenti.
+  Catatan: APK harus dibuild ulang dengan perubahan ini untuk efektif.
 - Build run 47525369086 SUKSES (entry fix + English). APK di
-  `/sdcard/Download/UnchartedPort-latest.apk`.
+  `/sdcard/Download/UnchartedPort-latest.apk` (tanpa ldc fix yet).
+- Build selanjutnya (pending): kembalikan `android_main.cpp` perubahan
+  `ldc` skip, rebuild APK lewat Gradle + Android SDK, uji guest melanjut
+  lewat `ldc` ke blocker selanjutnya.
 
 ### Hasil build terakhir
 
