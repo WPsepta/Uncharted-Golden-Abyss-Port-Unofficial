@@ -866,16 +866,26 @@ static void boot_guest_elf(AppState* s, const char* elf_path) {
             fclose(vf);
             if (got >= sizeof(eh)) {
                 uint32_t e_entry = 0, e_phoff = 0;
+                uint16_t e_phnum = 0;
                 memcpy(&e_entry, eh + 24, 4);
                 memcpy(&e_phoff, eh + 28, 4);
+                memcpy(&e_phnum, eh + 44, 2);
                 header_entry = e_entry;
-                if (eh[4] != 1 || eh[5] != 1 || (e_entry < 0x81000000u) ||
-                    e_phoff == 0 || e_phoff >= (uint32_t)fsize) {
-                    engine_logf("Header ELF tidak cocok untuk guest Vita "
-                                "(class=%u endian=%u entry=0x%08x phoff=0x%x). "
-                                "Kemungkinan header saja yang terdekripsi. "
-                                "Boot dibatalkan.", eh[4], eh[5], e_entry, e_phoff);
+                // e_entry pada eboot NPDRM TIDAK valid (menunjuk data);
+                // entry efektif berasal dari module_start di gen/ atau
+                // guest_entry di settings.ini. Jadi jangan dijadikan syarat.
+                if (eh[4] != 1 || eh[5] != 1 || e_phoff == 0 ||
+                    e_phoff >= (uint32_t)fsize || e_phnum == 0) {
+                    engine_logf("Header ELF tidak valid untuk guest Vita "
+                                "(class=%u endian=%u entry=0x%08x phoff=0x%x phnum=%u). "
+                                "Boot dibatalkan.", eh[4], eh[5], e_entry, e_phoff,
+                                (unsigned)e_phnum);
                     return;
+                }
+                if (e_entry < 0x81000000u || e_entry >= 0x81800000u) {
+                    engine_logf("CATATAN: e_entry=0x%08x di luar guest window "
+                                "(normal untuk NPDRM) - entry efektif dari gen/ "
+                                "atau guest_entry.", e_entry);
                 }
             }
         }
