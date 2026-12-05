@@ -102,6 +102,10 @@ if(RC_WITH_GAME_CODE)
     endif()
     add_library(uncharted_game STATIC ${RC_GAME_SOURCES})
     target_include_directories(uncharted_game PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    # Build debug NDK default -O0 -g menghasilkan object file raksasa untuk
+    # jutaan blok hasil rekompilasi (disk runner bisa penuh). Kode game tetap
+    # dioptimasi walau APK-nya debug.
+    target_compile_options(uncharted_game PRIVATE -O2 -g0)
     # --whole-archive: tanpa ini linker membuang seluruh kode game (static lib)
     # karena tidak ada simbol yang direferensikan langsung -> .so cuma shell.
     target_link_libraries(uncharted PRIVATE
