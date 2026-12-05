@@ -236,6 +236,8 @@ karena aset belum diekstrak (masih di PFS), lalu kembali ke launcher. Juga
   validasi header menolak `e_entry=0x00815e34` (di luar guest window). Itu normal
   untuk eboot NPDRM -> syarat e_entry dihapus; entry efektif dari module_start
   (`gen/`) atau `guest_entry` di settings.ini.
+- Build run 47521294256 SUKSES dengan perbaikan itu; APK tunggal terbaru:
+  `/sdcard/Download/UnchartedPort-latest.apk` (tanda tangan valid).
 
 ### Hasil build terakhir
 
