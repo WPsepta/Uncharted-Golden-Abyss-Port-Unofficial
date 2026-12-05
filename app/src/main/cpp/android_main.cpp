@@ -1393,17 +1393,24 @@ void android_main(android_app* app) {
     const std::string asset_uri = read_ini_value(state.ini_path, "asset_uri");
     ui::overlay_logf("asset_dir = %s", asset_dir.c_str());
     ui::overlay_logf("asset_uri = %s", asset_uri.c_str());
+    // Boot ELF siap? Dipakai untuk melewati gate aset: kalau game dijalankan
+    // dari ELF terdekripsi, aset tidak perlu diekstrak dulu (.bstex/.bsm).
+    bool elf_boot_ready = false;
 #if RC_WITH_GAME_CODE
     {
         std::string use_elf = read_ini_value(state.ini_path, "use_game_elf");
         std::string elf_path = read_ini_value(state.ini_path, "game_elf_path");
         if (elf_path.empty()) elf_path = kDefaultElfPath;
-        ui::overlay_logf("use_game_elf = %s | game_elf_path = %s",
+        FILE* ef = std::fopen(elf_path.c_str(), "rb");
+        const bool elf_exists = ef != nullptr;
+        if (ef) std::fclose(ef);
+        elf_boot_ready = ini_truthy(use_elf) && elf_exists;
+        ui::overlay_logf("use_game_elf = %s | game_elf_path = %s | ada=%d",
                          use_elf.empty() ? "(tidak diset -> boot dilewati)" : use_elf.c_str(),
-                         elf_path.c_str());
+                         elf_path.c_str(), elf_exists ? 1 : 0);
         __android_log_print(ANDROID_LOG_DEBUG, "ENGINE_DEBUG",
-                            "use_game_elf='%s' game_elf_path='%s'",
-                            use_elf.c_str(), elf_path.c_str());
+                            "use_game_elf='%s' game_elf_path='%s' exists=%d",
+                            use_elf.c_str(), elf_path.c_str(), elf_exists ? 1 : 0);
     }
 #endif
     __android_log_print(ANDROID_LOG_ERROR, "ASSET_DEBUG", "Mencoba load asset_dir: %s", asset_dir.c_str());
@@ -1434,11 +1441,18 @@ void android_main(android_app* app) {
     ui::overlay_logf("  total=%llu  errors=%llu",
                      (unsigned long long)c.total, (unsigned long long)c.errors);
     if (c.btex == 0 && c.bsm == 0) {
-        ui::overlay_logf("ERROR: aset game tidak ditemukan (btex=0, bsm=0). "
-                         "Cek path dan isi folder (termasuk sub-folder). "
-                         "Kembali ke launcher.");
-        ANativeActivity_finish(app->activity);
-        return;
+        if (elf_boot_ready) {
+            // Aset masih terbungkus (PFS), tetapi boot dari ELF memungkinkan:
+            // jangan kembali ke launcher.
+            ui::overlay_logf("CATATAN: aset belum diekstrak (btex=0, bsm=0) "
+                             "tetapi boot ELF aktif -> lanjut.");
+        } else {
+            ui::overlay_logf("ERROR: aset game tidak ditemukan (btex=0, bsm=0) "
+                             "dan ELF belum siap. Cek path folder aset dan "
+                             "game_elf_path di settings.ini. Kembali ke launcher.");
+            ANativeActivity_finish(app->activity);
+            return;
+        }
     }
 #if RC_WITH_GAME_CODE
     ui::overlay_logf("build mode: FULL (gen/ parts ditemukan)");
