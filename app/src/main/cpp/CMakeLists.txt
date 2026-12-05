@@ -75,6 +75,9 @@ target_include_directories(uncharted PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # NativeActivity mencari ANativeActivity_onCreate via dlsym; tanpa -u linker
 # membuangnya (static lib) -> force close. Paksa simbol ini masuk & diekspor.
 target_link_options(uncharted PRIVATE -Wl,-u,ANativeActivity_onCreate)
+# Android 15+ bisa memakai halaman memori 16 KB: library native harus selaras.
+# Aman juga untuk perangkat lama yang masih 4 KB.
+target_link_options(uncharted PRIVATE -Wl,-z,max-page-size=16384)
 target_link_libraries(uncharted
     PRIVATE
     -Wl,--whole-archive
