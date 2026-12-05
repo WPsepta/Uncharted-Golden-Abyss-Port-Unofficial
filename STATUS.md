@@ -217,12 +217,21 @@ pernah masuk repo).
 
 ### Langkah berikutnya (prioritas)
 
-1. Ambil APK dari run yang sukses / run 16 KB terbaru.
+1. Build ulang SANDBOX setelah perubahan terakhir (gate aset) dan ambil APK.
 2. Pasang APK di HP, buka launcher native, cek tampilan.
-3. Jalankan game dari launcher, baca `recomp.log`:
+3. Jalankan game dari launcher, baca `recomp.log` (tab Log -> Salin log):
    - blok pertama yang gagal / HLE yang belum ada akan tercatat.
 4. Iterasi: tambah HLE syscall yang dibutuhkan, ulang gen hanya bila recompiler berubah.
 5. Setelah guest stabil: GXM HLE -> renderer GLES.
+
+### Log device terakhir (dianalisis)
+
+`ERROR: aset game tidak ditemukan (btex=0, bsm=0)` -> engine lama menolak boot
+karena aset belum diekstrak (masih di PFS), lalu kembali ke launcher. Juga
+`game_elf_path` menunjuk file yang sudah dihapus. Tindakan:
+- `uncharted_decrypted.elf` dikembalikan ke `/sdcard/Download/uncharted_decrypted.elf`.
+- Gate aset di `android_main.cpp` dilewati bila `use_game_elf=1` dan ELF ada.
+- Launcher native: tab pengaturan kini mengisi lebar penuh (weight 1).
 
 ### Hasil build terakhir
 
