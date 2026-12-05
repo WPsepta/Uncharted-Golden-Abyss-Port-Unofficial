@@ -168,3 +168,63 @@ Catatan: `e_entry` pada eboot NPDRM tidak valid (menunjuk data); entry yang
 berarti adalah `module_start` (NID 0x935CD196). Pipeline lokal ada di
 `tools/get_decrypted_elf.sh` (butuh psvpfsparser + psvdec; file game tidak
 pernah masuk repo).
+
+## CHECKPOINT (terakhir diperbarui: 2026-12-05) — untuk melanjutkan
+
+> Bagian ini diperbarui setiap ada hasil atau kesalahan, supaya pekerjaan bisa
+> dilanjutkan dari titik terakhir tanpa mengulang.
+
+### Posisi terakhir
+
+| Milestone | Status |
+|---|---|
+| Recompiler v2 (ARMv7/Thumb-2, Capstone) | SELESAI - suite selftest ALL PASS vs qemu-arm |
+| `uncharted_decrypted.elf` dari dump sendiri | SELESAI - 9,48 MB, terverifikasi executable utama |
+| Rekompilasi image asli | SELESAI - 2.286.207 instruksi, 18.991 fungsi, 4.947 uncovered (0,22%), 12 target cabang unresolved, 470 tabel tbb/tbh |
+| Scheduler thread guest | SELESAI - `runtime/rc_sched.{h,cpp}`, test lulus |
+| Launcher native (tanpa WebView) | SELESAI - layout/warna/ikon dari desain HTML lama |
+| Build APK sandbox | BERHASIL sekali (run 47508383346, arm64, `-O2 -g0`); run terbaru dengan 16 KB page alignment sedang berjalan |
+| Eksekusi guest / GXM | BELUM DIMULAI |
+
+### Lokasi file penting di mesin ini
+
+```
+/tmp/opencode/uncharted_decrypted.elf        ELF utama (JANGAN masuk repo)
+/tmp/opencode/uga-dec/                        dump PFS terdekripsi (gamedata.bin 3 GB)
+/tmp/opencode/uga-keys/work.bin               lisensi NPDRM (klicensee di 0x50..0x60)
+/tmp/opencode/uga-real-gen/gen/               hasil recomp2 untuk ELF asli (478 MB)
+/tmp/opencode/source_code_v2.zip              gen + recomp.cpp/h untuk CI sandbox
+/tmp/opencode/uga-port/                       clone repo (perubahan lokal)
+/tmp/opencode/tools/                         psvpfstools, vita-toolchain, psvdec
+```
+
+### Pipeline yang sudah terbukti
+
+1. PFS: `psvpfsparser -i <app_dir> -o <out> -k <klicensee> -f http://cma.henkaku.xyz`
+2. SELF NPDRM -> ELF: `python3 <psvdec>/util/self2elf.py -i <self> -o <elf> -k <work.bin>`
+3. Verifikasi: `python3 tools/recompiler_v2/verify_main_elf.py <elf>`
+4. Rekompilasi: `python3 tools/recompiler_v2/recomp2.py --elf <elf> --out <dir> --entry 0x81009ffd --force-thumb`
+5. Build sandbox: push `source_code.zip` + repo ke sandbox privat -> GitHub Actions.
+
+### Yang sudah diperbaiki selama build (jangan diulang)
+
+- STM dengan PC: `_v7` tidak dideklarasikan -> store PC pakai konstanta.
+- Glob part `[0-9][0-9][0-9]` -> `[0-9]*` (part1000+).
+- Simbol telemetri `rc_dbg_*` -> jalankan `tools/patch_hle_fallback.py` pada recomp.cpp.
+- Kurung kurawal RRX tidak seimbang -> diperbaiki + guard keseimbangan per blok.
+- AAPT menolak `maxWidth="90%"` -> diatur di Java.
+- Job mati tanpa error -> `-O2 -g0` untuk kode game (bukan `-O0 -g`).
+
+### Langkah berikutnya (prioritas)
+
+1. Ambil APK dari run yang sukses / run 16 KB terbaru.
+2. Pasang APK di HP, buka launcher native, cek tampilan.
+3. Jalankan game dari launcher, baca `recomp.log`:
+   - blok pertama yang gagal / HLE yang belum ada akan tercatat.
+4. Iterasi: tambah HLE syscall yang dibutuhkan, ulang gen hanya bila recompiler berubah.
+5. Setelah guest stabil: GXM HLE -> renderer GLES.
+
+### Catatan
+
+- Token GitHub dan file lisensi TIDAK boleh masuk repo.
+- Sandbox build privat dipakai agar kode game tidak pernah publik.
