@@ -182,7 +182,7 @@ pernah masuk repo).
 | `uncharted_decrypted.elf` dari dump sendiri | SELESAI - 9,48 MB, terverifikasi executable utama |
 | Rekompilasi image asli | SELESAI - 2.286.207 instruksi, 18.991 fungsi, 4.947 uncovered (0,22%), 12 target cabang unresolved, 470 tabel tbb/tbh |
 | Scheduler thread guest | SELESAI - `runtime/rc_sched.{h,cpp}`, test lulus |
-| Launcher native (tanpa WebView) | SELESAI - layout/warna/ikon dari desain HTML lama |
+| Launcher native (tanpa WebView) | SELESAI - layout/warna/ikon dari desain HTML lama; terbaru: tombol Salin log, chip GitHub kanan atas, versi di bawah tengah |
 | Build APK sandbox | BERHASIL 2x: run 47508383346 (291 MB) dan run FINAL 47509940178 dengan 16 KB page alignment (Android 15+). `lib/arm64-v8a/libuncharted.so` 284,6 MB, debug-signed & valid |
 | Eksekusi guest / GXM | BELUM DIMULAI |
 
@@ -228,6 +228,8 @@ pernah masuk repo).
 
 - APK FINAL (16 KB page alignment, terverifikasi `PT_LOAD` align 0x4000):
   `/sdcard/Download/UnchartedPort-v1.1.0-final.apk` (291 MB, arm64-v8a)
+- APK UI terbaru (salin log, github kanan atas, versi bawah tengah):
+  `/sdcard/Download/UnchartedPort-v1.1.0-ui-final.apk`
 - `.so` game: 284,6 MB, debug-signed valid
 - APK lama (gen V1, dual-ABI): 110 MB di `/sdcard/Download/UnchartedPort-v1.1.0-2.apk`
 
