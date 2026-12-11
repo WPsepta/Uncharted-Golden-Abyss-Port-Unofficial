@@ -121,6 +121,14 @@ jobs:
           grep -q '\[SHADER_LOADER_BLOCKS\]' app/src/main/cpp/gen/recompiled_parts.cpp
           echo "OK: blok loader shader 0x8136080a..0x81360acc terpasang."
 
+      - name: Miss target blocks (MISS_BA7A_BLOCKS)
+        run: |
+          set -euo pipefail
+          cp extra/recompiled_part1146.miss_ba7a.cpp app/src/main/cpp/gen/recompiled_part1146.cpp
+          python3 tools/add_miss_ba7a_blocks.py --gen app/src/main/cpp/gen --src tools/miss_ba7a_blocks.cpp
+          python3 tools/add_miss_ba7a_blocks.py --gen app/src/main/cpp/gen --check
+          echo "OK: part1146 (0x815baaaa) terpasang."
+
       - name: ELF relocation loader
         run: |
           set -euo pipefail
