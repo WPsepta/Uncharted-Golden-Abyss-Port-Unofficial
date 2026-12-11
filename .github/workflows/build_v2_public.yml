@@ -5,7 +5,7 @@ name: Build UGA v2 APK (runner publik, sumber privat)
 # versi lama; gen v2 sudah lengkap sendiri.
 # Runner publik dipakai hanya untuk komputasi (menit gratis).
 # Seluruh sumber — termasuk source_code.zip — ditarik dari repo PRIVATE.
-# APK di-upload ke release PRIVATE, bukan ke artifact publik.
+# APK di-upload sebagai Actions artifact agar bisa di-download di HP.
 on:
   workflow_dispatch:
 
@@ -264,18 +264,10 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload APK ke release PRIVATE (belum dipublish)
-        env:
-          GH_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG=latest-autobuild
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
-          test -n "$APK"
-          if ! gh release view "$TAG" --repo WPsepta/uga-private-build >/dev/null 2>&1; then
-            gh release create "$TAG" --repo WPsepta/uga-private-build \
-              --title "UGA auto build" --prerelease \
-              --notes "Auto build dari runner publik; sumber tetap di repo privat."
-          fi
-          gh release upload "$TAG" "$APK" --repo WPsepta/uga-private-build --clobber
-          echo "OK: APK di-upload ke release privat $TAG"
+      - name: Upload APK (download dari Actions di HP)
+        uses: actions/upload-artifact@v4
+        with:
+          name: UGA-v2-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
