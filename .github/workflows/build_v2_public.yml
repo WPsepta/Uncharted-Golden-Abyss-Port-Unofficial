@@ -1,0 +1,281 @@
+name: Build UGA v2 APK (runner publik, sumber privat)
+
+# Sandbox PRIVAT: kode game (source_code.zip) hanya ada di repo privat ini.
+# Tidak memakai patcher lama (tools/patch_*.py) karena itu ditulis untuk gen/
+# versi lama; gen v2 sudah lengkap sendiri.
+# Runner publik dipakai hanya untuk komputasi (menit gratis).
+# Seluruh sumber — termasuk source_code.zip — ditarik dari repo PRIVATE.
+# APK di-upload ke release PRIVATE, bukan ke artifact publik.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: WPsepta/uga-private-build
+          ref: main
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+
+      - name: Ekstrak kode game + scheduler
+        run: |
+          set -euo pipefail
+          unzip -q -o source_code.zip -d app/src/main/cpp/
+          test -f app/src/main/cpp/recomp.cpp
+          test -d app/src/main/cpp/gen
+          cp tools/recompiler_v2/runtime/rc_sched.h tools/recompiler_v2/runtime/rc_sched.cpp app/src/main/cpp/
+          echo "parts: $(ls app/src/main/cpp/gen/recompiled_part[0-9]*.cpp | wc -l)"
+
+      - name: Patch HLE dispatch + telemetri (hanya recomp.cpp, bukan gen/)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_hle_fallback.py app/src/main/cpp/recomp.cpp
+          grep -q 'rc_dbg_clear' app/src/main/cpp/recomp.cpp
+          grep -q 'HLE_MISSING' app/src/main/cpp/recomp.cpp
+          echo "OK: recomp.cpp dipatch (telemetri rc_dbg_* tersedia)."
+
+      - name: Redirect hollow Sysmem stubs ke HLE (STUB_HLE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_stub_hle.py app/src/main/cpp
+          grep -q '\[STUB_HLE_STEP\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[STUB_HLE_TABLE\]' app/src/main/cpp/gen/recompiled_parts.cpp
+          echo "OK: stub 0x81815c84/94/a4 -> rc_hle_dispatch (memblock)."
+
+      - name: Resolve import slots ke trampoline HLE (STUB_TRAMP)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_stub_trampoline.py app/src/main/cpp
+          grep -q '\[STUB_TRAMP_FNS\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[STUB_TRAMP_PART\]' app/src/main/cpp/gen/recompiled_part997.cpp
+          echo "OK: 618 slot import -> blok trampoline (NID asli dari deskriptor ELF)."
+
+      - name: SceGxm HLE foundation (GXM_HLE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_gxm_hle.py app/src/main/cpp
+          grep -q '\[GXM_HLE\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[GXM_HLE_TABLE_BEGIN\]' app/src/main/cpp/gen/recompiled_parts.cpp
+          echo "OK: SceGxm HLE (122 import NID) terdaftar di rc_hle_table."
+
+      - name: SceUlt synchronization HLE (ULT_HLE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_ult_hle.py app/src/main/cpp
+          grep -q '\[ULT_HLE\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[ULT_HLE_INCLUDES_BEGIN\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[ULT_HLE_TABLE_BEGIN\]' app/src/main/cpp/gen/recompiled_parts.cpp
+          grep -q '0x001eac8au, "sceUltMutexLock"' app/src/main/cpp/gen/recompiled_parts.cpp
+          echo "OK: SceUlt sync HLE (mutex/sema/condvar/pool) terdaftar di rc_hle_table."
+
+      - name: Support-library HLE batch (SUPPORT_HLE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_support_hle.py app/src/main/cpp
+          grep -q '\[SUPPORT_HLE\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[SUPPORT_HLE_INCLUDES_BEGIN\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[SUPPORT_HLE_TABLE_BEGIN\]' app/src/main/cpp/gen/recompiled_parts.cpp
+          grep -q '0x56473bc7u, "expf"' app/src/main/cpp/gen/recompiled_parts.cpp
+          echo "OK: support HLE (libm/libc/common dialog/rtc) terdaftar di rc_hle_table."
+
+      - name: SceAppMgr app state / system event HLE (APPMGR_HLE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_appmgr_hle.py app/src/main/cpp
+          grep -q '\[APPMGR_HLE\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[APPMGR_HLE_INCLUDES_BEGIN\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[APPMGR_HLE_TABLE_BEGIN\]' app/src/main/cpp/gen/recompiled_parts.cpp
+          grep -q '0x10b5765fu, "sceAppMgrReceiveSystemEvent"' app/src/main/cpp/gen/recompiled_parts.cpp
+          grep -q '0x5e86319au, "_sceAppMgrGetAppState"' app/src/main/cpp/gen/recompiled_parts.cpp
+          # rc_hle_table is first-match-wins: exactly one entry per NID, no shadowing duplicate.
+          test "$(grep -c '0x10b5765fu,' app/src/main/cpp/gen/recompiled_parts.cpp)" -eq 1
+          test "$(grep -c '0x5e86319au,' app/src/main/cpp/gen/recompiled_parts.cpp)" -eq 1
+          echo "OK: AppMgr HLE (app state + system event) terdaftar di rc_hle_table."
+
+      - name: SceLibc setjmp/longjmp HLE (JMP_HLE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_jmp_hle.py app/src/main/cpp
+          grep -q '\[JMP_HLE_BEGIN\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[JMP_HLE_TABLE_BEGIN\]' app/src/main/cpp/gen/recompiled_parts.cpp
+          grep -q '0x50b326ceu, "setjmp", hle_setjmp_real' app/src/main/cpp/gen/recompiled_parts.cpp
+          grep -q '0x2d81c8c8u, "longjmp", hle_longjmp' app/src/main/cpp/gen/recompiled_parts.cpp
+          echo "OK: setjmp/longjmp HLE nyata (jmp_buf 0xc0, r4-r11/sp/lr/d8-d15/fpscr)."
+
+      - name: Extra blocks untuk indirect-call target (EXTRA_BLOCKS)
+        run: |
+          set -euo pipefail
+          cp extra/recompiled_part996.cpp app/src/main/cpp/gen/
+          python3 tools/patch_extra_blocks.py app/src/main/cpp/recomp.cpp
+          grep -q '\[EXTRA_BLOCKS_LOOKUP\]' app/src/main/cpp/recomp.cpp
+          echo "OK: part996 + lookup prioritas terpasang."
+
+      - name: ELF relocation loader
+        run: |
+          set -euo pipefail
+          python3 tools/patch_loader_relocations.py app/src/main/cpp
+          grep -q '\[LOADER_RELOC_BEGIN\]' app/src/main/cpp/recomp.cpp
+          echo "OK: loader menerapkan relocation modul sebelum import slot."
+
+      - name: SceLibc heap shim
+        run: |
+          set -euo pipefail
+          python3 tools/patch_libc_heap.py app/src/main/cpp
+          grep -q '\[LIBC_HEAP_FUNCS_BEGIN\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[LIBC_HEAP_HOOK_BEGIN\]' app/src/main/cpp/recomp.cpp
+          echo "OK: allocator SceLibc memakai guest heap shim."
+
+      - name: ARM EHABI exception unwinder (EHABI)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_exception.py app/src/main/cpp
+          grep -q '\[EHABI_BEGIN\]' app/src/main/cpp/recomp.cpp
+          grep -q 'rc_ehabi_raise' app/src/main/cpp/recomp.cpp
+          echo "OK: ARM EHABI unwind + C++ exception shim."
+
+      - name: Lower NEON immediate blocks (NEON_IMM)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_neon_imm.py app/src/main/cpp
+          echo "OK: NEON immediate blocks lowered from tools/neon_imm_map.inc."
+
+      - name: VFP half-precision conversions
+        run: |
+          set -euo pipefail
+          python3 tools/patch_vfp_conv.py app/src/main/cpp
+          grep -q '\[VFP_CONV_HELPERS_BEGIN\]' app/src/main/cpp/gen/rc_gen_helpers.h
+          echo "OK: vcvtb/vcvtt f16<->f32 lowered from tools/vfp_conv_map.inc."
+
+      - name: TLS-get per thread (MRC_C13)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_mrc_c13.py app/src/main/cpp
+          echo "OK: mrc p15 c13,c0,3 -> c.tls_base (per-thread)."
+
+      - name: Sorted block-part lookup
+        run: |
+          set -euo pipefail
+          python3 tools/patch_part_lookup.py app/src/main/cpp
+          grep -q '\[SORTED_PARTS_BEGIN\]' app/src/main/cpp/recomp.cpp
+          echo "OK: dense parts dan special parts dipisah saat lookup."
+
+      - name: GC-step livelock guard (GC_GUARD)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_gc_livelock.py app/src/main/cpp
+          grep -q '\[GC_GUARD\]' app/src/main/cpp/recomp.cpp
+          echo "OK: gcstate di luar 0..4 di-clamp agar luaC_step tidak spin."
+
+      - name: Trace context-restore pop (TRACE_POP)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_trace_pop.py app/src/main/cpp
+          grep -q '\[TRACE_POP\]' app/src/main/cpp/gen/recompiled_part038.cpp
+          grep -q 'rc_trace_pop' app/src/main/cpp/recomp.cpp
+          echo "OK: pop.w 0x8103cd00 mencatat 9 word + sp/lr."
+
+      - name: Texture preview (GXM_RENDER)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_gxm_render.py app/src/main/cpp
+          grep -q '\[GXM_RENDER\]' app/src/main/cpp/android_main.cpp
+          echo "OK: preview .bstex ARGB8888 -> GL quad."
+
+      - name: LR trace post-pass (LR_TRACE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_hle_fallback.py --lr-sites-only app/src/main/cpp/recomp.cpp
+          grep -q '\[LR_TRACE\]' app/src/main/cpp/recomp.cpp
+          grep -q 'rc_lr_trace(0u' app/src/main/cpp/recomp.cpp
+          grep -q 'rc_lr_trace(1u' app/src/main/cpp/recomp.cpp
+          grep -q 'rc_dbg_hist_tid' app/src/main/cpp/recomp.cpp
+          echo "OK: semua jalur LR->next_pc ter-trace (LR_TRACE)."
+
+      - name: NULL_INDIRECT unwinds only to real call returns (NULL_INDIRECT_GUARD)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_null_indirect_guard.py app/src/main/cpp
+          grep -q '\[NULL_INDIRECT_GUARD\]' app/src/main/cpp/recomp.cpp
+          echo "OK: pop-pc-0 setelah blx tidak lagi dianggap vtable return."
+
+      - name: Route runtime logs to the app hook (RC_LOG_HOOK)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_log_hook.py app/src/main/cpp
+          grep -q '\[RC_LOG_HOOK\]' app/src/main/cpp/recomp.h
+          grep -q 'rc_log_emit' app/src/main/cpp/recomp.cpp
+          echo "OK: RC_LOG/RC_LOGE -> logcat + recomp.log."
+
+      - name: Preflight STUB_HLE symbol linkage (fast, before NDK build)
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O0 -fPIC -DRC_HOST_BUILD -Iapp/src/main/cpp \
+              -c app/src/main/cpp/recomp.cpp -o /tmp/uga_recomp_check.o
+          g++ -std=c++17 -O0 -fPIC -DRC_HOST_BUILD -Iapp/src/main/cpp \
+              -c app/src/main/cpp/gen/recompiled_parts.cpp -o /tmp/uga_parts_check.o
+          for sym in hle_alloc_memblock hle_get_memblock_base hle_free_memblock; do
+            nm -C /tmp/uga_recomp_check.o | grep -q " T rc::${sym}("
+            nm -C /tmp/uga_parts_check.o | grep -q " U rc::${sym}("
+          done
+          echo "OK: HLE symbols have matching external linkage."
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK + NDK (manual)
+        run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="$HOME/android-sdk"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          if [ ! -x "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            curl -fSL -o /tmp/ct.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+            unzip -q -o /tmp/ct.zip -d /tmp/ct
+            mv /tmp/ct/cmdline-tools "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          fi
+          SDKM="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;26.3.11579264"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          printf "sdk.dir=%s\n" "$ANDROID_SDK_ROOT" > "$GITHUB_WORKSPACE/local.properties"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Reconstruct debug keystore
+        working-directory: app
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android \
+                -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+                -validity 10950 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Upload APK ke release PRIVATE (belum dipublish)
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=latest-autobuild
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          test -n "$APK"
+          if ! gh release view "$TAG" --repo WPsepta/uga-private-build >/dev/null 2>&1; then
+            gh release create "$TAG" --repo WPsepta/uga-private-build \
+              --title "UGA auto build" --prerelease \
+              --notes "Auto build dari runner publik; sumber tetap di repo privat."
+          fi
+          gh release upload "$TAG" "$APK" --repo WPsepta/uga-private-build --clobber
+          echo "OK: APK di-upload ke release privat $TAG"
