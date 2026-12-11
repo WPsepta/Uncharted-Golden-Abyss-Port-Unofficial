@@ -12,11 +12,9 @@ name: Build Uncharted_Port APK (launcher + kode game dari source_code.zip)
 # Hasil CI: APK berisi launcher + overlay + kode game (bila source_code.zip ada).
 # Aset game TIDAK pernah dibundle: user memilih folder aset di launcher (SAF).
 
+# Auto-trigger dimatikan: build v2 berjalan lewat workflow build_v2_public.yml.
+# Workflow v1 ini hanya bisa dijalankan manual bila benar-benar diperlukan.
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
     inputs:
       source_url:
