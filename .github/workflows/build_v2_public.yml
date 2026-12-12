@@ -37,6 +37,13 @@ jobs:
           grep -q 'HLE_MISSING' app/src/main/cpp/recomp.cpp
           echo "OK: recomp.cpp dipatch (telemetri rc_dbg_* tersedia)."
 
+      - name: Shader gate probe (SHADER_GATE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_shader_probe.py app/src/main/cpp
+          grep -q '\[SHADER_GATE\]' app/src/main/cpp/recomp.cpp
+          echo "OK: probe gerbang 0x8135e452 / 0x8135fca8 terpasang."
+
       - name: Redirect hollow Sysmem stubs ke HLE (STUB_HLE)
         run: |
           set -euo pipefail
