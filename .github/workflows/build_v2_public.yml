@@ -145,6 +145,14 @@ jobs:
           python3 tools/add_shader_fix_blocks.py --gen app/src/main/cpp/gen --check
           echo "OK: part1147 (4 target shader) terpasang."
 
+      - name: HG2 arena buffers (HG2_ARENA)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_hg2_arena.py app/src/main/cpp
+          grep -q '\[HG2_ARENA\]' app/src/main/cpp/recomp.cpp
+          grep -q 'rc_hg2_arena_alloc' app/src/main/cpp/gen/recompiled_part996.cpp
+          echo "OK: buffer baca HG2 memakai arena guest window."
+
       - name: ELF relocation loader
         run: |
           set -euo pipefail
