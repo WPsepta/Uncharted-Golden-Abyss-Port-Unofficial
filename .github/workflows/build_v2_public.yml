@@ -137,6 +137,14 @@ jobs:
           grep -q '0xe1878282u' app/src/main/cpp/gen/recompiled_parts.cpp
           echo "OK: LwCond wait/signal/create + GetProcessTimeLow terdaftar."
 
+      - name: Shader fix blocks (SHADER_FIX_BLOCKS)
+        run: |
+          set -euo pipefail
+          cp extra/recompiled_part1147.shader_fix.cpp app/src/main/cpp/gen/recompiled_part1147.cpp
+          python3 tools/add_shader_fix_blocks.py --gen app/src/main/cpp/gen --src tools/shader_fix_blocks.cpp
+          python3 tools/add_shader_fix_blocks.py --gen app/src/main/cpp/gen --check
+          echo "OK: part1147 (4 target shader) terpasang."
+
       - name: ELF relocation loader
         run: |
           set -euo pipefail
