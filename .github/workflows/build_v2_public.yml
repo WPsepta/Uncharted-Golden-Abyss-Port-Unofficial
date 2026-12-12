@@ -44,6 +44,13 @@ jobs:
           grep -q '\[SHADER_GATE\]' app/src/main/cpp/recomp.cpp
           echo "OK: probe gerbang 0x8135e452 / 0x8135fca8 terpasang."
 
+      - name: Widget gate probe (WIDGET_GATE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_widget_probe.py app/src/main/cpp
+          grep -q '\[WIDGET_GATE\]' app/src/main/cpp/recomp.cpp
+          echo "OK: probe NULL vtable 0x813f2ae4 terpasang."
+
       - name: Redirect hollow Sysmem stubs ke HLE (STUB_HLE)
         run: |
           set -euo pipefail
