@@ -129,6 +129,14 @@ jobs:
           python3 tools/add_miss_ba7a_blocks.py --gen app/src/main/cpp/gen --check
           echo "OK: part1146 (0x815baaaa) terpasang."
 
+      - name: LwCond + process time HLE (LW_HLE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_lw_hle.py app/src/main/cpp
+          grep -q '\[LW_HLE\]' app/src/main/cpp/recomp.cpp
+          grep -q '0xe1878282u' app/src/main/cpp/gen/recompiled_parts.cpp
+          echo "OK: LwCond wait/signal/create + GetProcessTimeLow terdaftar."
+
       - name: ELF relocation loader
         run: |
           set -euo pipefail
