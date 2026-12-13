@@ -44,6 +44,14 @@ jobs:
           grep -q '\[SHADER_GATE\]' app/src/main/cpp/recomp.cpp
           echo "OK: probe gerbang 0x8135e452 / 0x8135fca8 terpasang."
 
+      - name: Stream reach probe (STREAM_REACH)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_stream_reach_probe.py app/src/main/cpp
+          grep -q '\[STREAM_REACH\]' app/src/main/cpp/recomp.cpp
+          grep -q 'STREAM_FLAG' app/src/main/cpp/recomp.cpp
+          echo "OK: probe enabler/producer/kick + flag byte watch StreamManager terpasang."
+
       - name: Widget gate probe (WIDGET_GATE)
         run: |
           set -euo pipefail
