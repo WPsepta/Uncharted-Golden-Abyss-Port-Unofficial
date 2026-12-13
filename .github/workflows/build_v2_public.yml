@@ -85,6 +85,13 @@ jobs:
           grep -q '0x001eac8au, "sceUltMutexLock"' app/src/main/cpp/gen/recompiled_parts.cpp
           echo "OK: SceUlt sync HLE (mutex/sema/condvar/pool) terdaftar di rc_hle_table."
 
+      - name: Ult condvar probe (ULT_PROBE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_ult_probe.py app/src/main/cpp
+          grep -q '\[ULT_PROBE\]' app/src/main/cpp/recomp.cpp
+          echo "OK: probe condvar SceUlt terpasang."
+
       - name: Support-library HLE batch (SUPPORT_HLE)
         run: |
           set -euo pipefail
