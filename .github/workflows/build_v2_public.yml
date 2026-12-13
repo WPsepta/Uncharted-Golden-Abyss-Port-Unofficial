@@ -52,6 +52,13 @@ jobs:
           grep -q 'STREAM_FLAG' app/src/main/cpp/recomp.cpp
           echo "OK: probe enabler/producer/kick + flag byte watch StreamManager terpasang."
 
+      - name: Draw program probe (DRAW_PROG)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_draw_program_probe.py app/src/main/cpp
+          grep -q '\[DRAW_PROG\]' app/src/main/cpp/recomp.cpp
+          echo "OK: probe [r5+0x20] program renderer terpasang."
+
       - name: Widget gate probe (WIDGET_GATE)
         run: |
           set -euo pipefail
