@@ -159,6 +159,14 @@ jobs:
           python3 tools/add_shader_fix_blocks.py --gen app/src/main/cpp/gen --check
           echo "OK: part1147 (4 target shader) terpasang."
 
+      - name: Stream thread blocks (STREAM_THREAD_BLOCKS)
+        run: |
+          set -euo pipefail
+          cp extra/recompiled_part1149.stream_thread.cpp app/src/main/cpp/gen/recompiled_part1149.cpp
+          python3 tools/add_stream_thread_blocks.py --gen app/src/main/cpp/gen --src tools/stream_thread_blocks.cpp
+          python3 tools/add_stream_thread_blocks.py --gen app/src/main/cpp/gen --check
+          echo "OK: part1149 (StreamManagerThread 0x8136cf42) terpasang."
+
       - name: HG2 arena buffers (HG2_ARENA)
         run: |
           set -euo pipefail
