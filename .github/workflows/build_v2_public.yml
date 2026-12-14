@@ -59,13 +59,6 @@ jobs:
           grep -q '\[DRAW_PROG\]' app/src/main/cpp/recomp.cpp
           echo "OK: probe [r5+0x20] program renderer terpasang."
 
-      - name: Shader bank map probe (BANK_MAP)
-        run: |
-          set -euo pipefail
-          python3 tools/patch_shader_bank_map.py app/src/main/cpp
-          grep -q '\[BANK_MAP\]' app/src/main/cpp/recomp.cpp
-          echo "OK: probe pemetaan objek->GXP terpasang."
-
       - name: Widget gate probe (WIDGET_GATE)
         run: |
           set -euo pipefail
@@ -299,6 +292,15 @@ jobs:
           grep -q '\[RC_LOG_HOOK\]' app/src/main/cpp/recomp.h
           grep -q 'rc_log_emit' app/src/main/cpp/recomp.cpp
           echo "OK: RC_LOG/RC_LOGE -> logcat + recomp.log."
+
+      - name: Shader bank map + synthesis probe (BANK_MAP, SYNTH)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_shader_bank_map.py app/src/main/cpp
+          grep -q '\[BANK_MAP\]' app/src/main/cpp/recomp.cpp
+          python3 tools/patch_shader_program_synth.py app/src/main/cpp
+          grep -q '\[SYNTH\]' app/src/main/cpp/recomp.cpp
+          echo "OK: pemetaan objek->GXP + sintesis program terpasang."
 
       - name: Preflight STUB_HLE symbol linkage (fast, before NDK build)
         run: |
