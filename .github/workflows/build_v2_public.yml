@@ -59,6 +59,13 @@ jobs:
           grep -q '\[DRAW_PROG\]' app/src/main/cpp/recomp.cpp
           echo "OK: probe [r5+0x20] program renderer terpasang."
 
+      - name: Shader bank map probe (BANK_MAP)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_shader_bank_map.py app/src/main/cpp
+          grep -q '\[BANK_MAP\]' app/src/main/cpp/recomp.cpp
+          echo "OK: probe pemetaan objek->GXP terpasang."
+
       - name: Widget gate probe (WIDGET_GATE)
         run: |
           set -euo pipefail
