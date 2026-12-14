@@ -302,6 +302,13 @@ jobs:
           grep -q '\[SYNTH\]' app/src/main/cpp/recomp.cpp
           echo "OK: pemetaan objek->GXP + sintesis program terpasang."
 
+      - name: Draw queue ring (DRAW_QUEUE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_draw_queue.py app/src/main/cpp
+          grep -q '\[DRAW_QUEUE\]' app/src/main/cpp/recomp.cpp
+          echo "OK: ring DrawRecord HLE->GL terpasang."
+
       - name: Preflight STUB_HLE symbol linkage (fast, before NDK build)
         run: |
           set -euo pipefail
