@@ -293,6 +293,13 @@ jobs:
           grep -q 'rc_log_emit' app/src/main/cpp/recomp.cpp
           echo "OK: RC_LOG/RC_LOGE -> logcat + recomp.log."
 
+      - name: Mesh/pool store watch (MESH_WATCH)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_mesh_watch.py app/src/main/cpp
+          grep -q '\[MESH_WATCH\]' app/src/main/cpp/recomp.cpp
+          echo "OK: value-triggered mesh/pool store watch."
+
       - name: Shader bank map + synthesis probe (BANK_MAP, SYNTH)
         run: |
           set -euo pipefail
