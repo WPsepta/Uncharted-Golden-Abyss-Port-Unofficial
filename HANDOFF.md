@@ -84,6 +84,12 @@ Detail ringkas: `/root/graphify-out/handoff-notes.md`; roadmap kanonik:
     `Cpu::host_ptr` memilih backing (main RAM / CDRAM), semua accessor +
     copy + HLE memcpy/memset/memmove melewatinya (`extern "C"`).
     Device: boot/draw normal (`err=0x0`, `vcount=4`), readback per-RT aman.
+  - **Slice 7 tekstur fragment (build 49782741528):** sampler GLSL membawa
+    resource index (`tex8_g_tColorBuffer`), DrawRecord += `tex[16][4]`,
+    consumer upload (swap B/R ARGB8888) + bind unit, dan surface yang alias
+    render target memakai salinan CPU RT. Device: `tex#4 slot=0
+    addr=0xa9fec0 720x408 rt=1` (alias RT berhasil); belum ada shader
+    ber-sampler yang berjalan di alur boot ini.
 - **Fase B translator SELESAI & tervalidasi offline**: glslangValidator
   858/858 mode `prim` + `all` (`/tmp/opencode/validate_bake.py`,
   `/tmp/opencode/validate_all.py`). FPCONSTANT F32+F16 di-bake Vita3K
