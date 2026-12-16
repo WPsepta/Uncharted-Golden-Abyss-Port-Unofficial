@@ -309,6 +309,13 @@ jobs:
           grep -q '\[DRAW_QUEUE\]' app/src/main/cpp/recomp.cpp
           echo "OK: ring DrawRecord HLE->GL terpasang."
 
+      - name: M3 GL consumer drain (M3_CONSUMER)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_m3_consumer.py app/src/main/cpp
+          grep -q '\[M3_CONSUMER\]' app/src/main/cpp/android_main.cpp
+          echo "OK: consumer antrean draw M3 terpasang."
+
       - name: Preflight STUB_HLE symbol linkage (fast, before NDK build)
         run: |
           set -euo pipefail
