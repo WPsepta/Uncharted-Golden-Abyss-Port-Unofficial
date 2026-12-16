@@ -84,6 +84,11 @@ Detail ringkas: `/root/graphify-out/handoff-notes.md`; roadmap kanonik:
     `Cpu::host_ptr` memilih backing (main RAM / CDRAM), semua accessor +
     copy + HLE memcpy/memset/memmove melewatinya (`extern "C"`).
     Device: boot/draw normal (`err=0x0`, `vcount=4`), readback per-RT aman.
+  - **Slice 8 reuse program (build 49791753701):** probe `[SYNTH] reach`
+    membuktikan renderer selalu memakai objek shader yang sama; record `vp=0`
+    berasal dari jalur precomputed (state di-init sebelum program ada), lalu
+    program terakhir di-reuse (dilog `[M3_REUSE]`, heuristik). Device: 128
+    draw (cap) semua `err=0x0`, RT masih 0 (shader clear).
   - **Slice 7 tekstur fragment (build 49782741528):** sampler GLSL membawa
     resource index (`tex8_g_tColorBuffer`), DrawRecord += `tex[16][4]`,
     consumer upload (swap B/R ARGB8888) + bind unit, dan surface yang alias
