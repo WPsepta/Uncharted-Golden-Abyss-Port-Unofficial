@@ -65,6 +65,15 @@ Detail ringkas: `/root/graphify-out/handoff-notes.md`; roadmap kanonik:
     `DRAW #1..8 prim=0x0 count=6 vcount=4 indexed=1 err=0x0`, pair
     `70233ce7/74ae4055 LINK OK`. Satu draw dari data game dikirim ke GL tanpa
     error.
+  - **B4 slice 5a device (build 49760318035):** render target GXM -> FBO.
+    DrawRecord membawa rt_key/w/h, color surface (flags/w/h/stride/data/fmt),
+    depth surface, dan viewport; consumer membuat FBO per `cs_data`
+    (720x408, `status=0x8cd5` COMPLETE), bind saat draw, `glReadPixels`
+    center/corner = 0,0,0,0 yang SESUAI output shader clear
+    `int_render_scr_clear_gbuffer` (FP tanpa parameter hanya menulis 0),
+    lalu blit debug ke layar 1525x720. 1569 scene-end ter-log, semua GL err 0.
+    Sisa B4: readback FBO -> surface (untuk sampling RT), tekstur fragment,
+    viewport dari nilai game, cap 8 draw.
 - **Fase B translator SELESAI & tervalidasi offline**: glslangValidator
   858/858 mode `prim` + `all` (`/tmp/opencode/validate_bake.py`,
   `/tmp/opencode/validate_all.py`). FPCONSTANT F32+F16 di-bake Vita3K
