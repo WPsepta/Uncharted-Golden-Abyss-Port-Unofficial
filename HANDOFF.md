@@ -74,6 +74,16 @@ Detail ringkas: `/root/graphify-out/handoff-notes.md`; roadmap kanonik:
     lalu blit debug ke layar 1525x720. 1569 scene-end ter-log, semua GL err 0.
     Sisa B4: readback FBO -> surface (untuk sampling RT), tekstur fragment,
     viewport dari nilai game, cap 8 draw.
+  - **CDRAM dimodelkan (2026-12-16, build 49774737040):** log GXM menunjukkan
+    game memanggil `sceGxmMapMemory base=0x00000000 size=0x80000`,
+    `base=0x00000000 size=0x1100000`, dan `base=0x00080000 size=0x600000`
+    (0x80000+0x600000 = 0x680000 = VA mesh). Jadi pool diakses CPU dengan
+    alamat CDRAM 0-based - bukan sekadar salah translasi. `tools/patch_cdram.py`
+    (menggantikan POOL_SHADOW) memodelkan CDRAM 128 MiB di `[0, 0x8000000)`
+    sebagai bagian model memori: `in_range` menerima `rc_cdram_range`,
+    `Cpu::host_ptr` memilih backing (main RAM / CDRAM), semua accessor +
+    copy + HLE memcpy/memset/memmove melewatinya (`extern "C"`).
+    Device: boot/draw normal (`err=0x0`, `vcount=4`), readback per-RT aman.
 - **Fase B translator SELESAI & tervalidasi offline**: glslangValidator
   858/858 mode `prim` + `all` (`/tmp/opencode/validate_bake.py`,
   `/tmp/opencode/validate_all.py`). FPCONSTANT F32+F16 di-bake Vita3K
