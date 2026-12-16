@@ -300,6 +300,13 @@ jobs:
           grep -q '\[MESH_STORE_WATCH\]' app/src/main/cpp/recomp.cpp
           echo "OK: value-triggered mesh/pool store watch."
 
+      - name: Pool shadow for low GPU addresses (POOL_SHADOW)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_pool_shadow.py app/src/main/cpp
+          grep -q '\[POOL_SHADOW\]' app/src/main/cpp/recomp.cpp
+          echo "OK: low GPU pool shadow + memcpy routing."
+
       - name: Shader bank map + synthesis probe (BANK_MAP, SYNTH)
         run: |
           set -euo pipefail
