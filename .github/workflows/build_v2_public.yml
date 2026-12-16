@@ -297,7 +297,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/patch_mesh_watch.py app/src/main/cpp
-          grep -q '\[MESH_WATCH\]' app/src/main/cpp/recomp.cpp
+          grep -q '\[MESH_STORE_WATCH\]' app/src/main/cpp/recomp.cpp
           echo "OK: value-triggered mesh/pool store watch."
 
       - name: Shader bank map + synthesis probe (BANK_MAP, SYNTH)
