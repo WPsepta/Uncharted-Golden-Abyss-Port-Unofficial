@@ -308,6 +308,13 @@ jobs:
           grep -q 'rc_cdram_range' app/src/main/cpp/recomp.h
           echo "OK: 128 MiB CDRAM region wired into the memory model."
 
+      - name: LwMutex/LwCond telemetry (LW_PROBE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_lw_probe.py app/src/main/cpp
+          grep -q '\[LW_PROBE\]' app/src/main/cpp/recomp.cpp
+          echo "OK: Lw sync telemetry."
+
       - name: Shader bank map + synthesis probe (BANK_MAP, SYNTH)
         run: |
           set -euo pipefail
