@@ -315,6 +315,12 @@ jobs:
           grep -q '\[LW_PROBE\]' app/src/main/cpp/recomp.cpp
           echo "OK: Lw sync telemetry."
 
+      - name: NULL vtable slot probe (VT_PROBE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_vt_probe.py app/src/main/cpp
+          grep -rq '\[VT_PROBE\]' app/src/main/cpp/gen
+
       - name: Shader bank map + synthesis probe (BANK_MAP, SYNTH)
         run: |
           set -euo pipefail
