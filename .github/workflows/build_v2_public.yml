@@ -20,6 +20,12 @@ jobs:
           ref: main
           token: ${{ secrets.PRIVATE_REPO_TOKEN }}
 
+      - name: Cache Android SDK + NDK
+        uses: actions/cache@v4
+        with:
+          path: ~/android-sdk
+          key: android-sdk-${{ runner.os }}-android34-ndk26.3.11579264
+
       - name: Ekstrak kode game + scheduler
         run: |
           set -euo pipefail
@@ -396,7 +402,12 @@ jobs:
                 -validity 10950 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: ccache for NDK
+        uses: hendrikmuhs/ccache-action@v1
+
       - name: Build APK
+        env:
+          USE_CCACHE: "1"
         run: gradle --no-daemon :app:assembleDebug
 
       - name: Upload APK (download dari Actions di HP)
