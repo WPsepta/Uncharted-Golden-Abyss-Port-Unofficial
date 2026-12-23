@@ -350,6 +350,13 @@ jobs:
           grep -q '\[SHADER_GATE\]' app/src/main/cpp/recomp.cpp
           echo "OK: probe gerbang 0x8135e452 / 0x8135fca8 terpasang."
 
+      - name: Resource loader probe (RES_PROBE2)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_res_probe2.py app/src/main/cpp
+          grep -q '\[RES_PROBE2\]' app/src/main/cpp/recomp.cpp
+          echo "OK: probe resource loader terpasang."
+
       - name: Preflight STUB_HLE symbol linkage (fast, before NDK build)
         run: |
           set -euo pipefail
