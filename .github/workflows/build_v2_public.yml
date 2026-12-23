@@ -357,6 +357,13 @@ jobs:
           grep -q '\[RES_PROBE3\]' app/src/main/cpp/recomp.cpp
           echo "OK: probe resource loader terpasang."
 
+      - name: Module TLS image (TLS_IMAGE)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_tls_image.py app/src/main/cpp
+          grep -q '\[TLS_IMAGE\]' app/src/main/cpp/recomp.cpp
+          echo "OK: TLS image capture terpasang."
+
       - name: Preflight STUB_HLE symbol linkage (fast, before NDK build)
         run: |
           set -euo pipefail
