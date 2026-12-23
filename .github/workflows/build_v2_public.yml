@@ -43,13 +43,6 @@ jobs:
           grep -q 'HLE_MISSING' app/src/main/cpp/recomp.cpp
           echo "OK: recomp.cpp dipatch (telemetri rc_dbg_* tersedia)."
 
-      - name: Shader gate probe (SHADER_GATE)
-        run: |
-          set -euo pipefail
-          python3 tools/patch_shader_probe.py app/src/main/cpp
-          grep -q '\[SHADER_GATE\]' app/src/main/cpp/recomp.cpp
-          echo "OK: probe gerbang 0x8135e452 / 0x8135fca8 terpasang."
-
       - name: Stream reach probe (STREAM_REACH)
         run: |
           set -euo pipefail
@@ -349,6 +342,13 @@ jobs:
           python3 tools/patch_m3_consumer.py app/src/main/cpp
           grep -q '\[M3_CONSUMER\]' app/src/main/cpp/android_main.cpp
           echo "OK: consumer antrean draw M3 terpasang."
+
+      - name: Shader gate probe (SHADER_GATE, after all recomp.cpp patchers)
+        run: |
+          set -euo pipefail
+          python3 tools/patch_shader_probe.py app/src/main/cpp
+          grep -q '\[SHADER_GATE\]' app/src/main/cpp/recomp.cpp
+          echo "OK: probe gerbang 0x8135e452 / 0x8135fca8 terpasang."
 
       - name: Preflight STUB_HLE symbol linkage (fast, before NDK build)
         run: |
